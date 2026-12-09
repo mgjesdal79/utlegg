@@ -152,9 +152,6 @@ function todayISO() {
   const off = n.getTimezoneOffset();
   return new Date(n.getTime() - off*60000).toISOString().split('T')[0];
 }
-function fmtNOK(n) {
-  return n.toLocaleString('nb-NO') + ' kr';
-}
 function showToast(msg, isError) {
   const t = document.getElementById('toast');
   t.textContent = msg;
@@ -162,19 +159,6 @@ function showToast(msg, isError) {
   t.classList.add('show');
   clearTimeout(t._t);
   t._t = setTimeout(() => t.classList.remove('show'), 2800);
-}
-
-// Norsk kontonummer: 11 siffer med mod11-kontrollsiffer
-function validAccount(raw) {
-  const d = (raw || '').replace(/\D/g, '');
-  if (d.length !== 11) return false;
-  const weights = [5,4,3,2,7,6,5,4,3,2];
-  let sum = 0;
-  for (let i = 0; i < 10; i++) sum += parseInt(d[i],10) * weights[i];
-  const rem = sum % 11;
-  const control = rem === 0 ? 0 : 11 - rem;
-  if (control === 10) return false;
-  return control === parseInt(d[10],10);
 }
 
 // ── VALIDATION ───────────────────────────────────────────────────
@@ -200,7 +184,7 @@ function validateForm() {
 
   if (!name)  fail('p-name');
   if (!team)  fail('p-team');
-  if (!validAccount(acct)) fail('p-account');
+  if (!Calc.validAccount(acct)) fail('p-account');
   if (!date)  fail('match-date');
   if (!ref1n) fail('ref1-name');
   if (ref1a <= 0) fail('ref1-amount');
@@ -314,7 +298,7 @@ async function buildPdf() {
       doc.setTextColor(20,20,20);
       doc.text(nm, M+3, ry+6.7);
       doc.text(desc, M+68, ry+6.7);
-      doc.text(fmtNOK(amt), W-M-3, ry+6.7, {align:'right'});
+      doc.text(Calc.formatNOK(amt), W-M-3, ry+6.7, {align:'right'});
     };
 
     y += 8;
@@ -338,7 +322,7 @@ async function buildPdf() {
     doc.setTextColor(245,200,0);
     doc.setFont('helvetica','bold'); doc.setFontSize(10);
     doc.text('TOTALT', M+3, y+6.8);
-    doc.text(fmtNOK(total), W-M-3, y+6.8, {align:'right'});
+    doc.text(Calc.formatNOK(total), W-M-3, y+6.8, {align:'right'});
 
     // ── Signature ──
     y += 20;
