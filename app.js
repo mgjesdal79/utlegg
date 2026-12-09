@@ -421,11 +421,16 @@ function downloadBlob(blob, fname) {
   setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
 }
 
+// Aktiv modus' validerings- og bygge-funksjon. Settes av showMode().
+let activeValidate = validateForm;
+let activeBuild = buildPdf;
+function setActiveMode(validateFn, buildFn) { activeValidate = validateFn; activeBuild = buildFn; }
+
 async function openPreview() {
-  if (!validateForm()) return;
+  if (!activeValidate()) return;
   showToast('Bygger PDF…');
   try {
-    const { blob, fname } = await buildPdf();
+    const { blob, fname } = await activeBuild();
     revokePreview();
     previewUrl = URL.createObjectURL(blob);
     previewFname = fname;
@@ -455,11 +460,11 @@ function downloadCurrentPreview() {
 }
 
 async function sharePdf() {
-  if (!validateForm()) return;
+  if (!activeValidate()) return;
   showToast('Bygger PDF…');
   let blob, fname;
   try {
-    ({ blob, fname } = await buildPdf());
+    ({ blob, fname } = await activeBuild());
   } catch (err) {
     showToast('Noe gikk galt ved generering', true);
     return;
