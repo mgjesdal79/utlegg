@@ -421,10 +421,40 @@ function downloadBlob(blob, fname) {
   setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
 }
 
-// Aktiv modus' validerings- og bygge-funksjon. Settes av showMode().
+// Aktiv modus' validerings-, bygge- og nullstill-funksjon. Settes av showMode().
 let activeValidate = validateForm;
 let activeBuild = buildPdf;
-function setActiveMode(validateFn, buildFn) { activeValidate = validateFn; activeBuild = buildFn; }
+let activeReset = resetDommer;
+function setActiveMode(validateFn, buildFn, resetFn) {
+  activeValidate = validateFn; activeBuild = buildFn; activeReset = resetFn;
+}
+
+// ── NYTT SKJEMA (nullstill aktiv modus, behold profil) ────────────
+function newForm() {
+  if (!confirm('Tøm skjemaet og start på nytt? Profilen (navn, kontonr. m.m.) beholdes.')) return;
+  activeReset();
+  window.scrollTo(0, 0);
+  showToast('Nytt skjema ✓');
+}
+
+// Nullstiller Dommerbetaling-skjemaet; profil-stripen (navn/lag/konto) røres ikke.
+function resetDommer() {
+  document.getElementById('match-date').value = todayISO();
+  ['opponent', 'ref1-name', 'ref1-amount', 'ref2-name', 'ref2-amount'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  document.getElementById('ref1-covers2').checked = false;
+  toggleRef2();
+  ['ref1-name', 'ref1-amount', 'p-name', 'p-team', 'p-account', 'match-date'].forEach(id => setError(id, false));
+  ['slot1', 'slot2'].forEach(id => {
+    imgs[id] = null;
+    const slot = document.getElementById(id);
+    const im = slot.querySelector('img'); if (im) im.remove();
+    slot.classList.remove('has-img');
+    const inp = slot.querySelector('input[type=file]'); if (inp) inp.value = '';
+  });
+  if (sigDommer) sigDommer.clear();
+}
 
 // ── MODUSRUTING ───────────────────────────────────────────────────
 function showMode(mode) {
@@ -439,11 +469,11 @@ function showMode(mode) {
   actions.hidden = mode === 'picker';
 
   if (mode === 'dommer') {
-    setActiveMode(validateForm, buildPdf);
+    setActiveMode(validateForm, buildPdf, resetDommer);
     loadProfile();                 // hent evt. nyeste delte navn/konto
     if (sigDommer) sigDommer.resize();
   } else if (mode === 'utlegg') {
-    setActiveMode(validateUtlegg, buildUtleggPdf); // defineres i utlegg.js
+    setActiveMode(validateUtlegg, buildUtleggPdf, resetUtlegg); // defineres i utlegg.js
     loadUtleggProfile();           // defineres i utlegg.js
     ensureUtleggSig().resize();
     if (bilagList.length === 0) addBilag();

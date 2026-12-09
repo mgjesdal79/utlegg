@@ -202,6 +202,7 @@
     <button class="send-btn secondary" onclick="openPreview()">Forhåndsvis</button>
     <button class="send-btn" id="share-btn" onclick="sharePdf()">Send direkte på e-post →</button>
     <p class="share-hint" id="share-hint" hidden>Send direkte på e-post er kun tilgjengelig på mobil</p>
+    <button type="button" class="send-btn tertiary" onclick="newForm()">Nytt skjema</button>
   </div>
   </div><!-- /shared-actions -->
 
@@ -228,11 +229,12 @@
 
 <script>
   // Build-nummer – bump manuelt ved hver deploy (øk APP_VERSION +1, sett dagens dato)
-  window.APP_VERSION = '2';
+  window.APP_VERSION = '3';
   window.APP_BUILD = '2026-12-09';
 </script>
 <script src="lib/calc.js"></script>
 <script src="app.js"></script>
+<script src="vendor/pdf.min.js"></script>
 <script src="utlegg.js"></script>
 </body>
 </html>

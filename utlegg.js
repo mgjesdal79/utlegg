@@ -1,14 +1,48 @@
 // ── UTLEGG-MODUS ──────────────────────────────────────────────────
 // Gjenbruker globale hjelpere fra app.js: on, processImage,
-// showToast, todayISO, fmtDate, Calc.*.
+// showToast, todayISO, fmtDate, Calc.*, RECEIPT_MAX_PX, RECEIPT_QUALITY.
 
-// Hvert bilag: { id, dato, mottaker, beskrivelse, belop (string), img (dataUrl|null) }
+// pdf.js (vendet lokalt) – worker må være same-origin for offline-drift.
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
+}
+
+// Hvert bilag: { id, dato, mottaker, beskrivelse, belop (string), pages (JPEG-dataUrl[]) }
+// pages: tom = ingen vedlegg; bilde = [dataUrl]; PDF = [side1, side2, …]
 let bilagList = [];
 let uid = 0;
 
 function addBilag() {
-  bilagList.push({ id: ++uid, dato: todayISO(), mottaker: '', beskrivelse: '', belop: '', img: null });
+  bilagList.push({ id: ++uid, dato: todayISO(), mottaker: '', beskrivelse: '', belop: '', pages: [] });
   renderBilag();
+}
+
+// Rasteriserer hver side i en PDF til en JPEG-dataURL (skalert mot RECEIPT_MAX_PX).
+async function pdfToImages(file) {
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  const out = [];
+  try {
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const page = await pdf.getPage(p);
+      const base = page.getViewport({ scale: 1 });
+      const scale = Math.min(3, Math.max(1, RECEIPT_MAX_PX / Math.max(base.width, base.height)));
+      const vp = page.getViewport({ scale });
+      const c = document.createElement('canvas');
+      c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); // hvit bakgrunn (PDF kan være transparent)
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      out.push(c.toDataURL('image/jpeg', RECEIPT_QUALITY));
+    }
+  } finally {
+    pdf.destroy();
+  }
+  return out;
+}
+
+function isPdfFile(file) {
+  return file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
 }
 
 function removeBilag(id) {
@@ -47,9 +81,10 @@ function renderBilag() {
       '  <div class="field full"><label>Beskrivelse</label><input type="text" class="b-besk" placeholder="f.eks. kiosk varer"></div>',
       '</div>',
       '<div class="bilag-upload"><div class="upload-slot b-slot">',
-      '  <input type="file" accept="image/*">',
-      '  <div class="upload-icon">📷</div>',
-      '  <div class="upload-lbl">Kvittering (valgfritt)</div>',
+      '  <input type="file" accept="image/*,application/pdf">',
+      '  <div class="upload-icon">📎</div>',
+      '  <div class="upload-lbl">Kvittering – bilde eller PDF (valgfritt)</div>',
+      '  <span class="pdf-badge" hidden></span>',
       '  <button class="remove-img" type="button">✕</button>',
       '</div></div>',
     ].join('');
@@ -69,31 +104,40 @@ function renderBilag() {
     on(q('.b-besk'), 'input', e => bilagField(b.id, 'beskrivelse', e.target.value));
 
     const slot = q('.b-slot');
+    // Tegner slottens tilstand fra b.pages (thumbnail = første side + ev. sider-merkelapp)
+    const paintSlot = () => {
+      const badge = slot.querySelector('.pdf-badge');
+      let im = slot.querySelector('img');
+      if (b.pages.length) {
+        if (!im) { im = document.createElement('img'); slot.insertBefore(im, badge); }
+        im.src = b.pages[0];
+        slot.classList.add('has-img');
+        badge.textContent = b.pages.length + ' sider';
+        badge.hidden = b.pages.length <= 1;
+      } else {
+        if (im) im.remove();
+        slot.classList.remove('has-img');
+        badge.hidden = true;
+      }
+    };
+
     on(slot.querySelector('input[type=file]'), 'change', async e => {
       const file = e.target.files[0]; if (!file) return;
       slot.classList.add('busy');
       try {
-        const dataUrl = await processImage(file);
-        b.img = dataUrl;
-        let im = slot.querySelector('img');
-        if (!im) { im = document.createElement('img'); slot.appendChild(im); }
-        im.src = dataUrl;
-        slot.classList.add('has-img');
-      } catch (err) { showToast('Kunne ikke lese bildet', true); }
+        b.pages = isPdfFile(file) ? await pdfToImages(file) : [await processImage(file)];
+        paintSlot();
+      } catch (err) { showToast('Kunne ikke lese filen', true); }
       finally { slot.classList.remove('busy'); }
     });
     on(slot.querySelector('.remove-img'), 'click', ev => {
       ev.stopPropagation(); ev.preventDefault();
-      b.img = null;
-      const im = slot.querySelector('img'); if (im) im.remove();
-      slot.classList.remove('has-img');
+      b.pages = [];
       slot.querySelector('input[type=file]').value = '';
+      paintSlot();
     });
 
-    if (b.img) {
-      const im = document.createElement('img'); im.src = b.img;
-      slot.appendChild(im); slot.classList.add('has-img');
-    }
+    paintSlot();
   });
   updateTotal();
 }
@@ -121,6 +165,15 @@ function ensureUtleggSig() {
   return window.sigUtlegg;
 }
 function clearUtleggSig() { ensureUtleggSig().clear(); }
+
+// Nullstiller Utlegg-skjemaet; profilen (navn/konto/mail) røres ikke.
+function resetUtlegg() {
+  document.getElementById('u-purpose').value = '';
+  ['u-name', 'u-account', 'u-mail', 'u-purpose'].forEach(id => setUErr(id, false));
+  bilagList = [];
+  addBilag();                 // ett tomt bilag som utgangspunkt
+  ensureUtleggSig().clear();
+}
 
 // ── VALIDERING ───────────────────────────────────────────────────
 function setUErr(inputId, isOn) {
@@ -261,20 +314,23 @@ async function buildUtleggPdf() {
   doc.setFontSize(7);
   doc.text('Underskrift', M, y + 8); doc.text('Signert dato', M + 82, y + 8);
 
-  // Én side per kvittering
+  // Én side per vedleggsside (bilde = 1 side; PDF = alle sider)
   bilagList.forEach((b, i) => {
-    if (!b.img) return;
-    doc.addPage();
-    doc.setFillColor(10, 10, 10); doc.rect(0, 0, W, 14, 'F');
-    doc.setFillColor(245, 200, 0); doc.rect(0, 11, W, 3, 'F');
-    doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
-    doc.text('BILAG ' + (i + 1) + ' – ' + (b.mottaker || '').toUpperCase(), M, 9);
-    try {
-      const pr = doc.getImageProperties(b.img);
-      const mw = W - M * 2, mh = 240;
-      const ratio = Math.min(mw / pr.width, mh / pr.height);
-      doc.addImage(b.img, 'JPEG', M, 22, pr.width * ratio, pr.height * ratio);
-    } catch (e) {}
+    const pages = b.pages || [];
+    pages.forEach((imgData, pi) => {
+      doc.addPage();
+      doc.setFillColor(10, 10, 10); doc.rect(0, 0, W, 14, 'F');
+      doc.setFillColor(245, 200, 0); doc.rect(0, 11, W, 3, 'F');
+      doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
+      const sideTxt = pages.length > 1 ? ' (side ' + (pi + 1) + '/' + pages.length + ')' : '';
+      doc.text('BILAG ' + (i + 1) + sideTxt + ' – ' + (b.mottaker || '').toUpperCase(), M, 9);
+      try {
+        const pr = doc.getImageProperties(imgData);
+        const mw = W - M * 2, mh = 240;
+        const ratio = Math.min(mw / pr.width, mh / pr.height);
+        doc.addImage(imgData, 'JPEG', M, 22, pr.width * ratio, pr.height * ratio);
+      } catch (e) {}
+    });
   });
 
   const safe = (name || 'utlegg').replace(/[^\w\-]+/g, '_');
