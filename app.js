@@ -445,7 +445,8 @@ function showMode(mode) {
   } else if (mode === 'utlegg') {
     setActiveMode(validateUtlegg, buildUtleggPdf); // defineres i utlegg.js
     loadUtleggProfile();           // defineres i utlegg.js
-    if (window.sigUtlegg) window.sigUtlegg.resize();
+    ensureUtleggSig().resize();
+    if (bilagList.length === 0) addBilag();
   }
   window.scrollTo(0, 0);
 }
@@ -564,8 +565,3 @@ on(document, 'DOMContentLoaded', () => {
   showMode('picker');
 });
 on(window, 'resize', () => { if (sigDommer) sigDommer.resize(); });
-
-// Midlertidige stubber – erstattes av utlegg.js (Task 9).
-window.validateUtlegg = window.validateUtlegg || function () { showToast('Utlegg kommer snart', true); return false; };
-window.buildUtleggPdf = window.buildUtleggPdf || async function () { throw new Error('ikke implementert'); };
-window.loadUtleggProfile = window.loadUtleggProfile || function () {};
