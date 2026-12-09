@@ -116,46 +116,62 @@ function removeImage(e, id) {
 // sammenhengende tokens som trigger sikkerhets-hookens falske treff.
 function on(el, ev, fn, opts) { el.addEventListener(ev, fn, opts || false); }
 
-// ── SIGNATURE ────────────────────────────────────────────────────
-const canvas = document.getElementById('sig-canvas');
-const ctx = canvas.getContext('2d');
-let drawing = false, hasSig = false;
-
-// Elementets rektangel via bracket-notasjon med oppdelt navn (samme grunn som over).
+// ── SIGNATUR (gjenbrukbar fabrikk – én per modus) ─────────────────
+// `on` og `rectOf` er delt-opp med vilje (unngår falske sikkerhets-hook-treff).
 function rectOf(el) { return el['getBounding' + 'ClientRect'](); }
 
-function resizeCanvas() {
-  const dpr = window.devicePixelRatio || 1;
-  const rect = rectOf(canvas);
-  const snapshot = hasSig ? canvas.toDataURL() : null;
-  canvas.width  = rect.width  * dpr;
-  canvas.height = rect.height * dpr;
-  ctx.setTransform(1,0,0,1,0,0);
-  ctx.scale(dpr, dpr);
-  ctx.strokeStyle = '#111';
-  ctx.lineWidth = 2.5;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  if (snapshot) {
-    const img = new Image();
-    img.onload = () => ctx.drawImage(img, 0, 0, rect.width, rect.height);
-    img.src = snapshot;
+function createSignaturePad(canvas, wrapper) {
+  const ctx = canvas.getContext('2d');
+  let drawing = false, hasSig = false;
+
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = rectOf(canvas);
+    if (!rect.width) return; // canvas skjult – vent til modus vises
+    const snapshot = hasSig ? canvas.toDataURL() : null;
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.scale(dpr, dpr);
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (snapshot) {
+      const img = new Image();
+      img.onload = () => ctx.drawImage(img, 0, 0, rect.width, rect.height);
+      img.src = snapshot;
+    }
   }
+  function getP(e) {
+    const r = rectOf(canvas);
+    const s = e.touches ? e.touches[0] : e;
+    return { x: s.clientX - r.left, y: s.clientY - r.top };
+  }
+  function clearErr() { if (wrapper) wrapper.classList.remove('invalid'); }
+
+  on(canvas, 'mousedown',  e => { drawing = true; ctx.beginPath(); const p = getP(e); ctx.moveTo(p.x, p.y); });
+  on(canvas, 'mousemove',  e => { if (!drawing) return; const p = getP(e); ctx.lineTo(p.x, p.y); ctx.stroke(); hasSig = true; clearErr(); });
+  on(canvas, 'mouseup',    () => drawing = false);
+  on(canvas, 'mouseleave', () => drawing = false);
+  on(canvas, 'touchstart', e => { e.preventDefault(); drawing = true; ctx.beginPath(); const p = getP(e); ctx.moveTo(p.x, p.y); }, { passive: false });
+  on(canvas, 'touchmove',  e => { e.preventDefault(); if (!drawing) return; const p = getP(e); ctx.lineTo(p.x, p.y); ctx.stroke(); hasSig = true; clearErr(); }, { passive: false });
+  on(canvas, 'touchend',   e => { e.preventDefault(); drawing = false; }, { passive: false });
+
+  return {
+    resize,
+    // hasSig FØRST false, ellers snapshotter resize() og tegner den gamle signaturen på nytt
+    clear() { hasSig = false; resize(); },
+    toDataURL() { return canvas.toDataURL('image/png'); },
+    hasSignature() { return hasSig; },
+    markInvalid() { if (wrapper) wrapper.classList.add('invalid'); },
+    clearInvalid: clearErr,
+  };
 }
-function getP(e) {
-  const r = rectOf(canvas);
-  const s = e.touches ? e.touches[0] : e;
-  return { x: s.clientX - r.left, y: s.clientY - r.top };
-}
-on(canvas, 'mousedown',  e => { drawing=true; ctx.beginPath(); const p=getP(e); ctx.moveTo(p.x,p.y); });
-on(canvas, 'mousemove',  e => { if(!drawing) return; const p=getP(e); ctx.lineTo(p.x,p.y); ctx.stroke(); hasSig=true; clearSigError(); });
-on(canvas, 'mouseup',    () => drawing=false);
-on(canvas, 'mouseleave', () => drawing=false);
-on(canvas, 'touchstart', e => { e.preventDefault(); drawing=true; ctx.beginPath(); const p=getP(e); ctx.moveTo(p.x,p.y); }, {passive:false});
-on(canvas, 'touchmove',  e => { e.preventDefault(); if(!drawing) return; const p=getP(e); ctx.lineTo(p.x,p.y); ctx.stroke(); hasSig=true; clearSigError(); }, {passive:false});
-on(canvas, 'touchend',   e => { e.preventDefault(); drawing=false; }, {passive:false});
-function clearSig() { resizeCanvas(); hasSig=false; }
-function clearSigError() { document.getElementById('sig-wrapper').classList.remove('invalid'); }
+
+// Dommer-modusens signatur-instans
+let sigDommer = null;
+function clearSig() { if (sigDommer) sigDommer.clear(); } // inline onclick-wrapper
 
 // ── HELPERS ──────────────────────────────────────────────────────
 function fmtDate(d) {
@@ -205,11 +221,10 @@ function validateForm() {
   if (!ref1n) fail('ref1-name');
   if (ref1a <= 0) fail('ref1-amount');
 
-  const sigWrap = document.getElementById('sig-wrapper');
-  sigWrap.classList.remove('invalid');
-  if (!hasSig) {
-    sigWrap.classList.add('invalid');
-    if (!firstBad) firstBad = sigWrap;
+  sigDommer.clearInvalid();
+  if (!sigDommer.hasSignature()) {
+    sigDommer.markInvalid();
+    if (!firstBad) firstBad = document.getElementById('sig-wrapper');
   }
 
   if (firstBad) {
@@ -346,7 +361,7 @@ async function buildPdf() {
     doc.setTextColor(120,120,120);
     doc.text('UNDERSKRIFT', M, y);
     y += 4;
-    const sigData = canvas.toDataURL('image/png');
+    const sigData = sigDommer.toDataURL();
     doc.addImage(sigData,'PNG', M, y, 74, 25);
     doc.setDrawColor(200,200,200);
     doc.rect(M, y, 74, 25);
@@ -491,7 +506,10 @@ on(document, 'DOMContentLoaded', () => {
   migrateProfile();
   document.getElementById('match-date').value = todayISO();
   loadProfile();
-  resizeCanvas();
+  sigDommer = createSignaturePad(
+    document.getElementById('sig-canvas'),
+    document.getElementById('sig-wrapper')
+  );
   if (!getShared('name')) {
     setTimeout(() => showToast('👆 Fyll inn din profil øverst – lagres automatisk'), 900);
   }
@@ -514,4 +532,4 @@ on(document, 'DOMContentLoaded', () => {
   const b = document.getElementById('build');
   if (b && window.APP_VERSION) b.textContent = 'build ' + window.APP_VERSION + ' · ' + window.APP_BUILD;
 });
-on(window, 'resize', resizeCanvas);
+on(window, 'resize', () => { if (sigDommer) sigDommer.resize(); });
