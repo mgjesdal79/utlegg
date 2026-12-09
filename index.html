@@ -142,7 +142,53 @@
 
   <div id="mode-utlegg" class="mode-view" hidden>
     <button type="button" class="back-link" onclick="showMode('picker')">← Bytt modus</button>
-    <!-- Utlegg-skjema fylles inn i Task 6 -->
+    <div class="section-label">Din profil</div>
+    <div class="profile-strip">
+      <div class="field">
+        <label>Navn</label>
+        <input type="text" id="u-name" placeholder="Ditt navn" oninput="saveUtleggProfile()">
+        <div class="field-error">Fyll inn navn</div>
+      </div>
+      <div class="field">
+        <label>Kontonr.</label>
+        <input type="text" id="u-account" placeholder="1234.56.78901" inputmode="numeric" oninput="saveUtleggProfile()">
+        <div class="field-error">Ugyldig kontonummer (11 siffer)</div>
+      </div>
+      <div class="field">
+        <label>Mailadresse</label>
+        <input type="email" id="u-mail" placeholder="din@epost.no" oninput="saveUtleggProfile()">
+        <div class="field-error">Fyll inn en gyldig mailadresse</div>
+      </div>
+      <div class="profile-hint">💾 Lagres automatisk på enheten din</div>
+    </div>
+
+    <div class="section-label">Formål / Arrangement</div>
+    <div class="card">
+      <div class="field">
+        <label>Hva gjelder utlegget?</label>
+        <input type="text" id="u-purpose" placeholder="f.eks. utlegg kiosk november">
+        <div class="field-error">Fyll inn formål/arrangement</div>
+      </div>
+    </div>
+
+    <div class="section-label">Bilag</div>
+    <div class="card">
+      <div id="bilag-list"></div>
+      <button type="button" class="add-bilag" onclick="addBilag()">+ Legg til bilag</button>
+      <div class="bilag-total">
+        <span>TOTALT</span>
+        <span id="bilag-total-sum">0,00 kr</span>
+      </div>
+    </div>
+
+    <div class="section-label">Signatur</div>
+    <div class="card">
+      <div class="sig-wrapper" id="u-sig-wrapper">
+        <canvas id="u-sig-canvas"></canvas>
+        <button class="sig-clear" type="button" onclick="clearUtleggSig()">Slett</button>
+      </div>
+      <div class="sig-hint">Skriv under med fingeren</div>
+    </div>
   </div>
 
   <div id="shared-actions" hidden>
