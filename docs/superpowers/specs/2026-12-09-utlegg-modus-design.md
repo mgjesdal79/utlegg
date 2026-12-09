@@ -59,12 +59,25 @@ Refaktoren skal ikke endre Dommerbetaling-modusens oppførsel; eksisterende
 funksjoner (profil-autolagring, signatur, bildehåndtering, mod11, signeringsdato,
 preview/e-post/nedlasting, build-nr) gjenbrukes via de delte modulene.
 
-### Delt profil (localStorage)
+### Delt profil (localStorage) – VIKTIG KRAV
 
-- Delt på tvers av moduser: **Navn**, **Bankkontonr.**
-- Utlegg legger til: **Mailadresse**.
-- Eksisterende Dommerbetaling-nøkler (`p-name`/`p-team`/`p-account`) beholdes;
-  Navn og Bankkontonr. gjenbrukes der det gir mening. Nye felt får egne nøkler.
+De «statiske» personfeltene skal huskes i nettleseren (som i dagens
+Dommerbetaling) OG **deles begge veier** mellom de to modusene. Eksempel:
+fyller brukeren inn kontonummer i Utlegg-modus, skal det samme kontonummeret
+stå ferdig utfylt i kontonummer-feltet i Dommerbetaling neste gang – og motsatt.
+
+- **Felles, kanoniske nøkler** brukes for feltene som finnes i begge moduser:
+  - Navn → felles nøkkel
+  - Bankkontonr. → felles nøkkel
+  Begge moduser LESER og SKRIVER disse samme nøklene. Endring i én modus slår
+  umiddelbart gjennom i den andre.
+- Modus-spesifikke felt får egne nøkler:
+  - Dommerbetaling: lag/team
+  - Utlegg: mailadresse
+- **Migrering:** dagens nøkler (`p-name`/`p-team`/`p-account`) migreres til de
+  felles nøklene ved første last, så eksisterende brukere ikke mister lagret
+  navn/kontonummer. `p-team` beholdes som Dommerbetalings lag-felt.
+- `storage.js` er eneste eier av lesing/skriving; begge `modes/*.js` går via den.
 
 ## Utlegg-modus: skjema
 
