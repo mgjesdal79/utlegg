@@ -226,6 +226,19 @@ select {
 .upload-slot.busy { opacity: 0.6; pointer-events: none; }
 .upload-icon { font-size: 1.6rem; margin-bottom: 5px; }
 .upload-lbl { font-size: 0.7rem; color: #aaa; }
+.upload-slot .pdf-badge {
+  position: absolute; left: 5px; bottom: 5px; z-index: 2;
+  background: rgba(0,0,0,0.78); color: #fff;
+  border-radius: 5px; padding: 2px 7px;
+  font-size: 0.66rem; font-weight: 600; letter-spacing: 0.02em;
+}
+.upload-slot.busy::after {
+  content: 'Behandler…';
+  position: absolute; inset: 0; z-index: 3;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.55); color: var(--yellow);
+  font-size: 0.78rem; font-weight: 600;
+}
 
 /* ── SIGNATURE ── */
 .sig-wrapper {
@@ -275,6 +288,16 @@ select {
   border: 1.5px solid var(--yellow);
 }
 .send-btn.secondary:hover { background: #2a2600; }
+
+.send-btn.tertiary {
+  background: transparent;
+  color: #999;
+  border: 1px solid var(--border);
+  font-size: 1.05rem;
+  padding: 11px;
+  margin-top: 12px;
+}
+.send-btn.tertiary:hover { background: #1a1a1a; color: #ccc; }
 
 /* ── RECIPIENT ── */
 .recipient {
