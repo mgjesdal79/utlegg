@@ -4,18 +4,19 @@
 
 **Goal:** Bygg appen ut til to moduser – dagens «Dommerbetaling» (uendret) og en ny «Utlegg»-modus for generelle utlegg/kvitteringer til klubbregnskap – med delt, husket profil på tvers av begge.
 
-**Architecture:** Én statisk side (GitHub Pages, ingen build). En modusvelger ruter til enten Dommerbetaling-skjemaet eller Utlegg-skjemaet. Felles «motor» (signatur, bildehåndtering, PDF-utsending, valideringshjelpere, profil) gjenbrukes; hver modus har egen skjema- og PDF-bygger. Ren, bug-utsatt logikk (mod11, beløps-parsing/-formatering) ligger i `lib/calc.js` og enhetstestes med Node sin innebygde test-runner.
+**Architecture:** Én statisk side (GitHub Pages, ingen build). En modusvelger ruter til enten Dommerbetaling-skjemaet eller Utlegg-skjemaet. Felles «motor» (signatur, bildehåndtering, PDF-utsending, valideringshjelpere, profil) gjenbrukes; hver modus har egen skjema- og PDF-bygger. Ren, bug-utsatt logikk (mod11, beløps-parsing/-formatering) ligger i `lib/calc.js`. All verifisering er manuell i nettleser (Node er ikke installert).
 
-**Tech Stack:** Vanilla JS (klassiske `<script>`, ikke ES-moduler, for å beholde dagens inline-handlere og unngå å brekke Dommerbetaling), jsPDF (vendored lokalt), localStorage, `node --test` for enhetstester av ren logikk.
+**Tech Stack:** Vanilla JS (klassiske `<script>`, ikke ES-moduler, for å beholde dagens inline-handlere og unngå å brekke Dommerbetaling), jsPDF (vendored lokalt), localStorage. Verifisering skjer manuelt i nettleser (Node er ikke installert → ingen automatiske enhetstester; se avvik under).
 
-**Avvik fra spec (bevisst):** Spec-en nevnte ES-moduler i `lib/`+`modes/`. Dagens kode er klassiske globale skript med inline `onclick`. For lavest risiko mot eksisterende Dommerbetaling beholder vi klassiske skript og legger kun ren, testbar logikk i `lib/calc.js` (UMD-aktig: både `module.exports` og global). Dommerbetalings oppførsel skal være uendret etter refaktor – verifiseres eksplisitt i hver refaktor-task.
+**Avvik fra spec (bevisst):** Spec-en nevnte ES-moduler i `lib/`+`modes/`. Dagens kode er klassiske globale skript med inline `onclick`. For lavest risiko mot eksisterende Dommerbetaling beholder vi klassiske skript og legger kun ren logikk i `lib/calc.js` (UMD-aktig: både `module.exports` og global, slik at den fortsatt kan testes i Node senere om ønskelig). Dommerbetalings oppførsel skal være uendret etter refaktor – verifiseres eksplisitt i hver refaktor-task.
+
+**Avvik (testing):** Node er ikke installert på maskinen, og brukeren valgte å IKKE installere det. Planen kjører derfor ingen automatiske enhetstester; all verifisering er manuell i nettleser. `lib/calc.js` beholder likevel `module.exports` slik at tester kan legges til senere. `validAccount`/`formatNOK` er kopiert uendret fra dagens fungerende app; `parseNOK`/`formatAmount` er nye og må verifiseres nøye manuelt (se Task 8/9 step for beløps-test i UI).
 
 ---
 
 ## Filstruktur (opprettes/endres)
 
 - `lib/calc.js` — **NY**. Ren logikk: `validAccount` (mod11), `parseNOK`, `formatNOK`, `formatAmount`. UMD-aktig (fungerer i browser-global og Node).
-- `tests/calc.test.js` — **NY**. `node:test`-enhetstester for `lib/calc.js`.
 - `app.js` — **ENDRES**. Bruk `Calc.*`; delt profil (kanoniske nøkler + migrering); signatur refaktorert til `createSignaturePad()`-fabrikk; generalisert utsending (`openPreview`/`sharePdf` driver av `activeValidate`/`activeBuild`); modusruting (`showMode`).
 - `utlegg.js` — **NY**. Utlegg-skjemaets logikk: bilag-rader (legg til/slett/renummerer), live total, validering, `buildUtleggPdf()`. Gjenbruker globale hjelpere fra `app.js`.
 - `index.html` — **ENDRES**. Modusvelger + container per modus + delt handlings-/overlay-blokk; laster `lib/calc.js` og `utlegg.js`; bump build-nr.
@@ -25,68 +26,18 @@
 
 ---
 
-## Task 1: Ren logikk `lib/calc.js` + enhetstester (TDD)
+## Task 1: Ren logikk `lib/calc.js` (DRY, ingen Node-tester)
 
 **Files:**
 - Create: `lib/calc.js`
-- Create: `tests/calc.test.js`
 - Modify: `index.html` (last `lib/calc.js` før `app.js`)
 - Modify: `app.js` (bruk `Calc.validAccount` / `Calc.formatNOK` i stedet for lokale kopier)
 
-- [ ] **Step 1: Bekreft at Node finnes**
+> **Testing:** Node er ikke installert → ingen automatiske tester. `lib/calc.js`
+> beholder `module.exports` for evt. senere testing. Verifisering her er statisk
+> (grep + lesing); `parseNOK`/`formatAmount` testes i UI i Task 8/9.
 
-Run: `node --version`
-Expected: en versjon skrives ut (f.eks. `v20.x`). Finnes ikke Node, installer via Homebrew (`brew install node`) før du fortsetter.
-
-- [ ] **Step 2: Skriv den feilende testen**
-
-Create `tests/calc.test.js`:
-
-```js
-const test = require('node:test');
-const assert = require('node:assert');
-const Calc = require('../lib/calc.js');
-
-test('validAccount: gyldig 11-sifret mod11-konto', () => {
-  // Kjent gyldig norsk testkonto
-  assert.strictEqual(Calc.validAccount('12345678903'), true);
-  assert.strictEqual(Calc.validAccount('1234.56.78903'), true); // tåler punktum
-});
-
-test('validAccount: feil lengde eller feil kontrollsiffer', () => {
-  assert.strictEqual(Calc.validAccount('1234567890'), false);  // 10 siffer
-  assert.strictEqual(Calc.validAccount('12345678901'), false); // feil kontroll
-  assert.strictEqual(Calc.validAccount(''), false);
-  assert.strictEqual(Calc.validAccount(null), false);
-});
-
-test('parseNOK: norske formater', () => {
-  assert.strictEqual(Calc.parseNOK('5 797,50'), 5797.5); // mellomrom + komma
-  assert.strictEqual(Calc.parseNOK('5 797,50'), 5797.5); // nbsp
-  assert.strictEqual(Calc.parseNOK('1.300,80'), 1300.8); // punktum tusen, komma desimal
-  assert.strictEqual(Calc.parseNOK('500'), 500);
-  assert.strictEqual(Calc.parseNOK('500,00'), 500);
-  assert.strictEqual(Calc.parseNOK('99.50'), 99.5); // kun punktum => desimal
-  assert.strictEqual(Calc.parseNOK(''), 0);
-  assert.strictEqual(Calc.parseNOK('abc'), 0);
-});
-
-test('formatAmount: to desimaler, norsk', () => {
-  assert.strictEqual(Calc.formatAmount(5797.5), '5 797,50');
-  assert.strictEqual(Calc.formatAmount(500), '500,00');
-});
-
-test('formatNOK: beholder dommer-formatet (uten tvungne desimaler) + " kr"', () => {
-  assert.strictEqual(Calc.formatNOK(500), '500 kr');
-});
-```
-
-- [ ] **Step 3: Kjør testen og se at den feiler**
-
-Run: `node --test tests/calc.test.js`
-Expected: FAIL – `Cannot find module '../lib/calc.js'`.
-
-- [ ] **Step 4: Implementer `lib/calc.js`**
+- [ ] **Step 1: Implementer `lib/calc.js`**
 
 Create `lib/calc.js`:
 
@@ -108,21 +59,19 @@ Create `lib/calc.js`:
     return control === parseInt(d[10], 10);
   }
 
-  // Parser norske beløp: "5 797,50" / "1.300,80" / "99.50" / "500" -> tall
+  // Parser norske beløp: komma = desimal, punktum/mellomrom = tusenskille.
   function parseNOK(s) {
     if (s == null) return 0;
-    let t = String(s).replace(/[\s ]/g, '').trim();
+    let t = String(s).replace(/\s/g, ''); // \s dekker ogsaa nbsp (U+00A0)
     if (!t) return 0;
     if (t.indexOf(',') !== -1) {
-      // komma = desimal, punktum = tusenskille
       t = t.replace(/\./g, '').replace(',', '.');
     }
-    // ellers: kun punktum tolkes som desimaltegn (eller ingen separator)
     const n = parseFloat(t);
     return isNaN(n) ? 0 : n;
   }
 
-  // "5 797,50" (alltid to desimaler, norsk)
+  // Alltid to desimaler, norsk gruppering.
   function formatAmount(n) {
     return (Number(n) || 0).toLocaleString('nb-NO', {
       minimumFractionDigits: 2,
@@ -141,12 +90,7 @@ Create `lib/calc.js`:
 })(typeof window !== 'undefined' ? window : globalThis);
 ```
 
-- [ ] **Step 5: Kjør testen og se at den passerer**
-
-Run: `node --test tests/calc.test.js`
-Expected: PASS – alle tester grønne. Feiler `validAccount('12345678903')`, bytt testkontoen med en du har regnet mod11 på for hånd (vektrekke 5,4,3,2,7,6,5,4,3,2) – implementasjonen er fasit siden den er kopiert uendret fra dagens kode.
-
-- [ ] **Step 6: Last `lib/calc.js` i index.html**
+- [ ] **Step 2: Last `lib/calc.js` i index.html**
 
 I `index.html`, legg til rett før `<script src="app.js"></script>` (linje ~164):
 
@@ -155,22 +99,25 @@ I `index.html`, legg til rett før `<script src="app.js"></script>` (linje ~164)
 <script src="app.js"></script>
 ```
 
-- [ ] **Step 7: Bruk `Calc` i app.js (DRY – fjern duplikater)**
+- [ ] **Step 3: Bruk `Calc` i app.js (DRY – fjern duplikater)**
 
 I `app.js`: slett den lokale `validAccount`-funksjonen (linje ~167-178) og den lokale `fmtNOK` (linje ~155-157). Erstatt bruken:
 - `validAccount(acct)` → `Calc.validAccount(acct)` (i `validateForm` og `buildPdf`).
 - `fmtNOK(...)` → `Calc.formatNOK(...)` (3 steder i `buildPdf`: to `refRow`-kall bruker `fmtNOK(amt)`, og totalraden `fmtNOK(total)`).
 
-- [ ] **Step 8: Verifiser Dommerbetaling manuelt (uendret)**
+- [ ] **Step 4: Statisk verifisering (ingen Node/browser her)**
 
-Run: `cd ~/dev/dommerbetaling && python3 -m http.server 8000`
-Åpne `http://localhost:8000/` i nettleser. Fyll ut dommer-skjemaet, trykk «Forhåndsvis». Expected: PDF ser identisk ut som før (beløp «… kr», kontonr-validering virker). Stopp serveren (Ctrl-C).
+Kjør i repoet:
+- `grep -n "function validAccount" app.js` og `grep -n "function fmtNOK" app.js` → INGEN treff (de lokale er slettet).
+- `grep -n "fmtNOK\|validAccount(" app.js` → gjenværende kall bruker `Calc.`.
+- `grep -n "calc.js" index.html` → lastes før `app.js`.
+Dommerbetaling verifiseres manuelt i nettleser i siste task (Task 10).
 
-- [ ] **Step 9: Commit**
+- [ ] **Step 5: Commit**
 
 ```bash
-git add lib/calc.js tests/calc.test.js index.html app.js
-git commit -m "Trekk ut ren logikk til lib/calc.js med enhetstester"
+git add lib/calc.js index.html app.js
+git commit -m "Trekk ut ren logikk til lib/calc.js (DRY)"
 ```
 
 ---
@@ -1027,10 +974,13 @@ I `index.html`, oppdater script-blokken (~160-163):
 </script>
 ```
 
-- [ ] **Step 2: Full regresjonstest**
+- [ ] **Step 2: Full regresjonstest (manuell, nettleser)**
 
-Run: `node --test tests/calc.test.js` → PASS.
-Start server, verifiser begge moduser ende-til-ende (dommer uendret; utlegg komplett), build-nr «build 2 · 2026-12-09» i footer.
+Start server (`cd ~/dev/dommerbetaling && python3 -m http.server 8000`), åpne `http://localhost:8000/`. Verifiser begge moduser ende-til-ende:
+- Dommer: hele flyten uendret (profil huskes, kontonr-validering, forhåndsvis/last ned, PDF ser lik ut).
+- Utlegg: profil, formål, flere bilag m/ beløp (sjekk at «5 797,50» + «500» = «6 297,50 kr» i total), minst ett bilde, PDF med oppsummeringstabell + «TOTALT UTLEGG» + én side per bilde.
+- Kryssmodus: kontonr./navn fylt i én modus vises i den andre (begge veier).
+- Build-nr «build 2 · 2026-12-09» i footer.
 
 - [ ] **Step 3: Commit + push + PR**
 
