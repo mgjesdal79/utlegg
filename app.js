@@ -426,6 +426,30 @@ let activeValidate = validateForm;
 let activeBuild = buildPdf;
 function setActiveMode(validateFn, buildFn) { activeValidate = validateFn; activeBuild = buildFn; }
 
+// ── MODUSRUTING ───────────────────────────────────────────────────
+function showMode(mode) {
+  const picker = document.getElementById('mode-picker');
+  const dommer = document.getElementById('mode-dommer');
+  const utlegg = document.getElementById('mode-utlegg');
+  const actions = document.getElementById('shared-actions');
+
+  picker.hidden = mode !== 'picker';
+  dommer.hidden = mode !== 'dommer';
+  utlegg.hidden = mode !== 'utlegg';
+  actions.hidden = mode === 'picker';
+
+  if (mode === 'dommer') {
+    setActiveMode(validateForm, buildPdf);
+    loadProfile();                 // hent evt. nyeste delte navn/konto
+    if (sigDommer) sigDommer.resize();
+  } else if (mode === 'utlegg') {
+    setActiveMode(validateUtlegg, buildUtleggPdf); // defineres i utlegg.js
+    loadUtleggProfile();           // defineres i utlegg.js
+    if (window.sigUtlegg) window.sigUtlegg.resize();
+  }
+  window.scrollTo(0, 0);
+}
+
 async function openPreview() {
   if (!activeValidate()) return;
   showToast('Bygger PDF…');
@@ -536,5 +560,12 @@ on(document, 'DOMContentLoaded', () => {
   // Build-nummer i footer
   const b = document.getElementById('build');
   if (b && window.APP_VERSION) b.textContent = 'build ' + window.APP_VERSION + ' · ' + window.APP_BUILD;
+
+  showMode('picker');
 });
 on(window, 'resize', () => { if (sigDommer) sigDommer.resize(); });
+
+// Midlertidige stubber – erstattes av utlegg.js (Task 9).
+window.validateUtlegg = window.validateUtlegg || function () { showToast('Utlegg kommer snart', true); return false; };
+window.buildUtleggPdf = window.buildUtleggPdf || async function () { throw new Error('ikke implementert'); };
+window.loadUtleggProfile = window.loadUtleggProfile || function () {};

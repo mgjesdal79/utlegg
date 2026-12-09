@@ -20,6 +20,22 @@
 
 <div class="container">
 
+  <!-- ── MODUSVELGER ── -->
+  <div id="mode-picker" class="mode-picker">
+    <h1 class="picker-title">Hva skal du sende inn?</h1>
+    <button type="button" class="mode-tile" onclick="showMode('dommer')">
+      <div class="mode-tile-title">Dommerbetaling</div>
+      <div class="mode-tile-sub">Refusjon av dommeravgift for en kamp</div>
+    </button>
+    <button type="button" class="mode-tile" onclick="showMode('utlegg')">
+      <div class="mode-tile-title">Utlegg</div>
+      <div class="mode-tile-sub">Få igjen penger for kvitteringer</div>
+    </button>
+  </div>
+
+  <div id="mode-dommer" class="mode-view" hidden>
+    <button type="button" class="back-link" onclick="showMode('picker')">← Bytt modus</button>
+
   <!-- ── PROFILE ── -->
   <div class="section-label">Din profil</div>
   <div class="profile-strip">
@@ -122,7 +138,14 @@
     </div>
     <div class="sig-hint">Skriv under med fingeren</div>
   </div>
+  </div><!-- /mode-dommer -->
 
+  <div id="mode-utlegg" class="mode-view" hidden>
+    <button type="button" class="back-link" onclick="showMode('picker')">← Bytt modus</button>
+    <!-- Utlegg-skjema fylles inn i Task 6 -->
+  </div>
+
+  <div id="shared-actions" hidden>
   <div class="recipient">
     <span class="recipient-label">Sendes til</span>
     <span class="recipient-addr" id="recipient-addr">kasserer@sandnesibk.no</span>
@@ -134,6 +157,7 @@
     <button class="send-btn" id="share-btn" onclick="sharePdf()">Send direkte på e-post →</button>
     <p class="share-hint" id="share-hint" hidden>Send direkte på e-post er kun tilgjengelig på mobil</p>
   </div>
+  </div><!-- /shared-actions -->
 
 </div><!-- /container -->
 
