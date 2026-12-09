@@ -3,16 +3,32 @@ const LOGO_URL = 'assets/logo.png';      // hosted same-origin → alltid tilgje
 const RECEIPT_MAX_PX = 1600;             // nedskalering av kvitteringsbilder
 const RECEIPT_QUALITY = 0.82;            // JPEG-kvalitet
 
-// ── PROFILE (auto-save) ───────────────────────────────────────────
+// ── DELT PROFIL (husket på tvers av moduser) ──────────────────────
+// Kanoniske nøkler deles av begge moduser. Fyller du kontonr. i Utlegg,
+// står det ferdig i Dommerbetaling neste gang – og motsatt.
+const SHARED = { name: 'profile-name', account: 'profile-account', mail: 'profile-mail' };
+
+function getShared(field) { return localStorage.getItem(SHARED[field]) || ''; }
+function setShared(field, val) { localStorage.setItem(SHARED[field], val); }
+
+// Engangs-migrering fra gamle dommer-nøkler til felles nøkler.
+function migrateProfile() {
+  if (!localStorage.getItem(SHARED.name) && localStorage.getItem('p-name'))
+    localStorage.setItem(SHARED.name, localStorage.getItem('p-name'));
+  if (!localStorage.getItem(SHARED.account) && localStorage.getItem('p-account'))
+    localStorage.setItem(SHARED.account, localStorage.getItem('p-account'));
+}
+
+// Dommer-skjemaets profil-strip (navn+konto delt, lag er dommer-spesifikt)
 function saveProfile() {
-  ['p-name','p-team','p-account'].forEach(id => {
-    localStorage.setItem(id, document.getElementById(id).value);
-  });
+  setShared('name', document.getElementById('p-name').value);
+  setShared('account', document.getElementById('p-account').value);
+  localStorage.setItem('p-team', document.getElementById('p-team').value);
 }
 function loadProfile() {
-  ['p-name','p-team','p-account'].forEach(id => {
-    document.getElementById(id).value = localStorage.getItem(id) || '';
-  });
+  document.getElementById('p-name').value = getShared('name');
+  document.getElementById('p-account').value = getShared('account');
+  document.getElementById('p-team').value = localStorage.getItem('p-team') || '';
 }
 
 // ── REF2 TOGGLE ──────────────────────────────────────────────────
@@ -472,10 +488,11 @@ async function copyRecipient() {
 
 // ── INIT ─────────────────────────────────────────────────────────
 on(document, 'DOMContentLoaded', () => {
+  migrateProfile();
   document.getElementById('match-date').value = todayISO();
   loadProfile();
   resizeCanvas();
-  if (!localStorage.getItem('p-name')) {
+  if (!getShared('name')) {
     setTimeout(() => showToast('👆 Fyll inn din profil øverst – lagres automatisk'), 900);
   }
   // Lukk forhåndsvisning ved klikk på bakgrunn eller ESC
