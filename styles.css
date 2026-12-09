@@ -350,3 +350,35 @@ select {
 }
 #toast.show { transform: translateX(-50%) translateY(0); }
 #toast.error { border-color: var(--error); color: #ffdede; }
+
+.mode-picker { display: flex; flex-direction: column; gap: 14px; padding: 8px 0 4px; }
+.mode-picker[hidden] { display: none; }
+.picker-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.9rem; letter-spacing: .5px; margin: 6px 0 4px; }
+.mode-tile {
+  text-align: left; border: none; border-radius: 14px; padding: 20px 18px; cursor: pointer;
+  background: #1c1c1c; color: #fff; border-left: 5px solid #f5c800;
+}
+.mode-tile:active { transform: scale(.995); }
+.mode-tile-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; letter-spacing: .4px; }
+.mode-tile-sub { font-size: .92rem; opacity: .75; margin-top: 2px; }
+.back-link { background: none; border: none; color: #8a8a8a; font-size: .95rem; padding: 6px 0 10px; cursor: pointer; }
+
+.add-bilag {
+  width: 100%; margin-top: 10px; padding: 12px; cursor: pointer;
+  background: #1c1c1c; color: #f5c800; border: 1px dashed #f5c800; border-radius: 10px;
+  font-weight: 600;
+}
+.bilag-card { border: 1px solid #e3e3e3; border-radius: 12px; padding: 12px; margin-bottom: 12px; position: relative; }
+.bilag-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.bilag-no { font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; letter-spacing: .4px; }
+.bilag-remove { background: none; border: none; color: #c23; font-size: 1.1rem; cursor: pointer; }
+.bilag-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bilag-grid .field.full { grid-column: 1 / -1; }
+.bilag-upload { margin-top: 10px; }
+.bilag-upload .upload-slot { min-height: 90px; }
+.bilag-total {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 12px; padding-top: 12px; border-top: 2px solid #111;
+  font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; letter-spacing: .4px;
+}
+.bilag-card.invalid-card { border-color: #c23; box-shadow: 0 0 0 1px #c23; }

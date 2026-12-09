@@ -20,6 +20,22 @@
 
 <div class="container">
 
+  <!-- ── MODUSVELGER ── -->
+  <div id="mode-picker" class="mode-picker">
+    <h1 class="picker-title">Hva skal du sende inn?</h1>
+    <button type="button" class="mode-tile" onclick="showMode('dommer')">
+      <div class="mode-tile-title">Dommerbetaling</div>
+      <div class="mode-tile-sub">Refusjon av dommeravgift for en kamp</div>
+    </button>
+    <button type="button" class="mode-tile" onclick="showMode('utlegg')">
+      <div class="mode-tile-title">Utlegg</div>
+      <div class="mode-tile-sub">Få igjen penger for kvitteringer</div>
+    </button>
+  </div>
+
+  <div id="mode-dommer" class="mode-view" hidden>
+    <button type="button" class="back-link" onclick="showMode('picker')">← Bytt modus</button>
+
   <!-- ── PROFILE ── -->
   <div class="section-label">Din profil</div>
   <div class="profile-strip">
@@ -122,7 +138,60 @@
     </div>
     <div class="sig-hint">Skriv under med fingeren</div>
   </div>
+  </div><!-- /mode-dommer -->
 
+  <div id="mode-utlegg" class="mode-view" hidden>
+    <button type="button" class="back-link" onclick="showMode('picker')">← Bytt modus</button>
+    <div class="section-label">Din profil</div>
+    <div class="profile-strip">
+      <div class="field">
+        <label>Navn</label>
+        <input type="text" id="u-name" placeholder="Ditt navn" oninput="saveUtleggProfile()">
+        <div class="field-error">Fyll inn navn</div>
+      </div>
+      <div class="field">
+        <label>Kontonr.</label>
+        <input type="text" id="u-account" placeholder="1234.56.78901" inputmode="numeric" oninput="saveUtleggProfile()">
+        <div class="field-error">Ugyldig kontonummer (11 siffer)</div>
+      </div>
+      <div class="field">
+        <label>Mailadresse</label>
+        <input type="email" id="u-mail" placeholder="din@epost.no" oninput="saveUtleggProfile()">
+        <div class="field-error">Fyll inn en gyldig mailadresse</div>
+      </div>
+      <div class="profile-hint">💾 Lagres automatisk på enheten din</div>
+    </div>
+
+    <div class="section-label">Formål / Arrangement</div>
+    <div class="card">
+      <div class="field">
+        <label>Hva gjelder utlegget?</label>
+        <input type="text" id="u-purpose" placeholder="f.eks. utlegg kiosk november">
+        <div class="field-error">Fyll inn formål/arrangement</div>
+      </div>
+    </div>
+
+    <div class="section-label">Bilag</div>
+    <div class="card">
+      <div id="bilag-list"></div>
+      <button type="button" class="add-bilag" onclick="addBilag()">+ Legg til bilag</button>
+      <div class="bilag-total">
+        <span>TOTALT</span>
+        <span id="bilag-total-sum">0,00 kr</span>
+      </div>
+    </div>
+
+    <div class="section-label">Signatur</div>
+    <div class="card">
+      <div class="sig-wrapper" id="u-sig-wrapper">
+        <canvas id="u-sig-canvas"></canvas>
+        <button class="sig-clear" type="button" onclick="clearUtleggSig()">Slett</button>
+      </div>
+      <div class="sig-hint">Skriv under med fingeren</div>
+    </div>
+  </div>
+
+  <div id="shared-actions" hidden>
   <div class="recipient">
     <span class="recipient-label">Sendes til</span>
     <span class="recipient-addr" id="recipient-addr">kasserer@sandnesibk.no</span>
@@ -134,6 +203,7 @@
     <button class="send-btn" id="share-btn" onclick="sharePdf()">Send direkte på e-post →</button>
     <p class="share-hint" id="share-hint" hidden>Send direkte på e-post er kun tilgjengelig på mobil</p>
   </div>
+  </div><!-- /shared-actions -->
 
 </div><!-- /container -->
 
@@ -158,9 +228,11 @@
 
 <script>
   // Build-nummer – bump manuelt ved hver deploy (øk APP_VERSION +1, sett dagens dato)
-  window.APP_VERSION = '1';
-  window.APP_BUILD = '2026-10-23';
+  window.APP_VERSION = '2';
+  window.APP_BUILD = '2026-12-09';
 </script>
+<script src="lib/calc.js"></script>
 <script src="app.js"></script>
+<script src="utlegg.js"></script>
 </body>
 </html>
