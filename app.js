@@ -406,6 +406,7 @@ async function buildPdf() {
 }
 
 // ── OUTPUT: forhåndsvis / last ned / del ─────────────────────────
+const RECIPIENT = 'kasserer@sandnesibk.no';
 let previewUrl = null, previewFname = null, previewType = 'pdf';
 
 // Aktiv modus (settes av showMode) – styrer delings-metadata og knapp-/mottaker-UI.
@@ -413,8 +414,8 @@ let activeModeName = 'dommer';
 
 // Delings-tittel/-tekst per modus.
 const MODE_SHARE = {
-  dommer:   { title: 'Refusjon dommerutgifter',  text: 'Refusjon dommerutgifter – Sandnes IBK.' },
-  utlegg:   { title: 'Refusjon av utlegg',        text: 'Refusjon av utlegg – Sandnes IBK.' },
+  dommer:   { title: 'Refusjon dommerutgifter',  text: 'Refusjon dommerutgifter – Sandnes IBK.\nSendes til: ' + RECIPIENT },
+  utlegg:   { title: 'Refusjon av utlegg',        text: 'Refusjon av utlegg – Sandnes IBK.\nSendes til: ' + RECIPIENT },
   ungleder: { title: 'Honorarskjema – Ung leder', text: 'Honorarskjema (Ung leder) – Sandnes IBK.' },
 };
 
@@ -508,6 +509,8 @@ function showMode(mode) {
 function updateActionUI() {
   const isTouch = (navigator.maxTouchPoints || 0) > 0;
   const ung = activeModeName === 'ungleder';
+  const rec = document.querySelector('#shared-actions .recipient');
+  if (rec) rec.hidden = ung;
 
   // Ung leder trenger ikke forhåndsvisning (utdata er ett enkelt bilde)
   const pb = document.getElementById('preview-btn');
@@ -603,7 +606,20 @@ async function sharePdf() {
   } else {
     // Desktop / ingen Web Share for filer: last ned og la bruker legge ved i e-post selv
     downloadBlob(blob, fname);
-    showToast('PDF-en er lastet ned – legg den ved e-posten din');
+    showToast('På datamaskin: PDF-en er lastet ned – legg den ved e-posten til ' + RECIPIENT);
+  }
+}
+
+async function copyRecipient() {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(RECIPIENT);
+      showToast('Adresse kopiert ✓');
+    } else {
+      window.prompt('Kopier e-postadressen:', RECIPIENT);
+    }
+  } catch (err) {
+    window.prompt('Kopier e-postadressen:', RECIPIENT);
   }
 }
 
