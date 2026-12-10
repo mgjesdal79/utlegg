@@ -38,7 +38,11 @@
   </div>
 
   <div id="mode-dommer" class="mode-view" hidden>
-    <button type="button" class="back-link" onclick="showMode('picker')">← Bytt modus</button>
+    <div class="mode-head">
+      <button type="button" class="mode-switch" onclick="showMode('picker')">← Bytt modus</button>
+      <h1 class="mode-title">Dommerbetaling</h1>
+      <p class="mode-desc">Refusjon av dommeravgift for en kamp</p>
+    </div>
 
   <!-- ── PROFILE ── -->
   <div class="section-label">Din profil</div>
@@ -145,7 +149,11 @@
   </div><!-- /mode-dommer -->
 
   <div id="mode-utlegg" class="mode-view" hidden>
-    <button type="button" class="back-link" onclick="showMode('picker')">← Bytt modus</button>
+    <div class="mode-head">
+      <button type="button" class="mode-switch" onclick="showMode('picker')">← Bytt modus</button>
+      <h1 class="mode-title">Utlegg</h1>
+      <p class="mode-desc">Få igjen penger for kvitteringer</p>
+    </div>
     <div class="section-label">Din profil</div>
     <div class="profile-strip">
       <div class="field">
@@ -196,28 +204,13 @@
   </div>
 
   <div id="mode-ung" class="mode-view" hidden>
-    <button type="button" class="back-link" onclick="showMode('picker')">← Bytt modus</button>
-
-    <div class="section-label">Oppdraget</div>
-    <div class="card">
-      <div class="field">
-        <label>Oppgave / Rolle</label>
-        <input type="text" id="ul-oppgave" placeholder="f.eks. Trener G12">
-        <div class="field-error">Fyll inn oppgave / rolle</div>
-      </div>
-      <div class="field">
-        <label>Lag</label>
-        <input type="text" id="ul-lag" placeholder="f.eks. Sørbø G12">
-        <div class="field-error">Fyll inn lag</div>
-      </div>
-      <div class="field">
-        <label>Tidsperiode</label>
-        <input type="text" id="ul-periode" placeholder="f.eks. sep–des 2026">
-        <div class="field-error">Fyll inn tidsperiode</div>
-      </div>
+    <div class="mode-head">
+      <button type="button" class="mode-switch" onclick="showMode('picker')">← Bytt modus</button>
+      <h1 class="mode-title">Ung leder</h1>
+      <p class="mode-desc">Tilbakebetaling til deg som Ung leder</p>
     </div>
 
-    <div class="section-label">Om deg</div>
+    <div class="section-label">Om meg</div>
     <div class="profile-strip">
       <div class="field">
         <label>Navn</label>
@@ -247,17 +240,32 @@
       <div class="profile-hint">💾 Lagres automatisk på enheten din</div>
     </div>
 
-    <div class="section-label">Honorar</div>
+    <div class="section-label">Om Oppdraget</div>
     <div class="card">
       <div class="field">
-        <label>Honorar (kr)</label>
-        <input type="text" id="ul-honorar" inputmode="decimal" placeholder="0,00">
-        <div class="field-error">Fyll inn honorar</div>
+        <label>Oppgave / Rolle</label>
+        <input type="text" id="ul-oppgave" placeholder="f.eks. Trener G12">
+        <div class="field-error">Fyll inn oppgave / rolle</div>
       </div>
       <div class="field">
-        <label>Dato</label>
-        <input type="text" id="ul-date" placeholder="f.eks. 10.12.2026">
-        <div class="field-error">Fyll inn dato</div>
+        <label>Lag</label>
+        <input type="text" id="ul-lag" placeholder="f.eks. Sørbø G12">
+        <div class="field-error">Fyll inn lag</div>
+      </div>
+      <div class="field">
+        <label>Tidsperiode</label>
+        <input type="text" id="ul-periode" placeholder="f.eks. sep–des 2026">
+        <div class="field-hint">Når ble oppdraget utført? Kan være én periode eller flere datoer – du får ett samlet beløp.</div>
+        <div class="field-error">Fyll inn tidsperiode</div>
+      </div>
+    </div>
+
+    <div class="section-label">Tilbakebetaling</div>
+    <div class="card">
+      <div class="field">
+        <label>Beløp (kr)</label>
+        <input type="text" id="ul-honorar" inputmode="decimal" placeholder="0,00">
+        <div class="field-error">Fyll inn beløp</div>
       </div>
     </div>
 
@@ -279,7 +287,7 @@
   </div>
 
   <div class="actions">
-    <button class="send-btn secondary" onclick="openPreview()">Forhåndsvis</button>
+    <button class="send-btn secondary" id="preview-btn" onclick="openPreview()">Forhåndsvis</button>
     <button class="send-btn" id="share-btn" onclick="sharePdf()">Send direkte på e-post →</button>
     <p class="share-hint" id="share-hint" hidden>Send direkte på e-post er kun tilgjengelig på mobil</p>
     <button type="button" class="send-btn tertiary" onclick="newForm()">Nytt skjema</button>
@@ -310,7 +318,7 @@
 
 <script>
   // Build-nummer – bump manuelt ved hver deploy (øk APP_VERSION +1, sett dagens dato)
-  window.APP_VERSION = '8';
+  window.APP_VERSION = '9';
   window.APP_BUILD = '2026-12-10';
 </script>
 <script src="lib/calc.js"></script>

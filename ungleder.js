@@ -25,8 +25,6 @@ function loadUngProfile() {
   ulSet('ul-address', localStorage.getItem(UNG_ADDRESS_KEY) || '');
   ulSet('ul-zip', localStorage.getItem(UNG_ZIP_KEY) || '');
   ulSet('ul-contact', localStorage.getItem(UNG_CONTACT_KEY) || '');
-  const d = document.getElementById('ul-date');
-  if (d && !d.value) d.value = fmtDate(todayISO());
 }
 
 // ── SIGNATUR (lazy: canvas må være i DOM) ────────────────────────
@@ -46,14 +44,13 @@ function resetUngLeder() {
   ['ul-oppgave', 'ul-lag', 'ul-periode', 'ul-honorar'].forEach(id => {
     const el = document.getElementById(id); if (el) el.value = '';
   });
-  document.getElementById('ul-date').value = fmtDate(todayISO());
   ULFIELDS.forEach(id => setUlErr(id, false));
   ensureUngSig().clear();
 }
 
 // ── VALIDERING ───────────────────────────────────────────────────
 const ULFIELDS = ['ul-oppgave', 'ul-lag', 'ul-periode', 'ul-name', 'ul-address',
-  'ul-zip', 'ul-account', 'ul-contact', 'ul-honorar', 'ul-date'];
+  'ul-zip', 'ul-account', 'ul-contact', 'ul-honorar'];
 
 function setUlErr(inputId, isOn) {
   const el = document.getElementById(inputId);
@@ -79,7 +76,6 @@ function validateUngLeder() {
   if (!Calc.validAccount(v('ul-account'))) fail('ul-account');
   if (!v('ul-contact')) fail('ul-contact');
   if (Calc.parseNOK(v('ul-honorar')) <= 0) fail('ul-honorar');
-  if (!v('ul-date')) fail('ul-date');
 
   const sig = ensureUngSig();
   sig.clearInvalid();
@@ -113,7 +109,7 @@ async function buildUngLederImage() {
   const navn = v('ul-name'), adresse = v('ul-address'), postnr = v('ul-zip');
   const konto = v('ul-account'), kontakt = v('ul-contact');
   const honorar = Calc.parseNOK(v('ul-honorar'));
-  const dato = v('ul-date');
+  const dato = fmtDate(todayISO());   // signeringsdato = i dag (tidsperiode dekker når oppdraget skjedde)
 
   if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
 
@@ -141,7 +137,7 @@ async function buildUngLederImage() {
   ctx.fillText('SANDNES INNEBANDYKLUBB', M + 72, 46);
   ctx.fillStyle = '#f5c800';
   ctx.font = '600 15px Barlow, Arial, sans-serif';
-  ctx.fillText('HONORARSKJEMA – UNG LEDER', M + 72, 70);
+  ctx.fillText('UNG LEDER – TILBAKEBETALING', M + 72, 70);
 
   let y = 150;
   const field = (lbl, val) => {
@@ -174,7 +170,7 @@ async function buildUngLederImage() {
   ctx.strokeRect(M, y, Wc - 2 * M, 72);
   ctx.fillStyle = '#6b6b00';
   ctx.font = '700 14px Barlow, Arial, sans-serif';
-  ctx.fillText('HONORAR', M + 20, y + 42);
+  ctx.fillText('TILBAKEBETALING', M + 20, y + 42);
   ctx.fillStyle = '#141414';
   ctx.font = '700 30px Barlow, Arial, sans-serif';
   ctx.textAlign = 'right';
@@ -199,7 +195,7 @@ async function buildUngLederImage() {
   ctx.fillText(navn || '–', M, y + 20);
   ctx.fillStyle = '#8a8a8a';
   ctx.font = '400 12px Barlow, Arial, sans-serif';
-  ctx.fillText('Dato: ' + (dato || '–'), M, y + 38);
+  ctx.fillText('Dato signert: ' + (dato || '–'), M, y + 38);
   y += 56;
 
   const H = Math.round(y + 10);
@@ -211,6 +207,6 @@ async function buildUngLederImage() {
 
   const blob = await new Promise(res => out.toBlob(res, 'image/png'));
   const safe = (navn || 'ungleder').replace(/[^\w\-]+/g, '_');
-  const fname = `Honorar_${safe}_${todayISO()}.png`;
+  const fname = `Tilbakebetaling_${safe}_${todayISO()}.png`;
   return { blob, fname, type: 'png' };
 }

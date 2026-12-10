@@ -415,6 +415,24 @@ select {
 .mode-tile-sub { font-size: .92rem; opacity: .75; margin-top: 2px; }
 .back-link { background: none; border: none; color: #8a8a8a; font-size: .95rem; padding: 6px 0 10px; cursor: pointer; }
 
+/* ── MODUS-HODE (tydelig overskrift + bytt modus) ── */
+.mode-head { display: flex; flex-direction: column; gap: 4px; padding: 10px 0 2px; margin-bottom: 2px; }
+.mode-switch {
+  align-self: flex-start;
+  background: var(--card); border: 1px solid var(--border);
+  color: var(--muted); font-size: .9rem; font-weight: 600;
+  padding: 7px 15px; border-radius: 999px; cursor: pointer;
+}
+.mode-switch:active { transform: scale(.97); }
+.mode-title {
+  font-family: 'Bebas Neue', sans-serif; font-size: 2.2rem; letter-spacing: .5px;
+  line-height: 1.02; color: var(--white); margin-top: 10px;
+  border-left: 5px solid var(--yellow); padding-left: 12px;
+}
+.mode-desc { color: var(--muted); font-size: .92rem; padding-left: 17px; }
+
+.field-hint { color: var(--muted); font-size: .78rem; line-height: 1.35; margin-top: 5px; }
+
 .add-bilag {
   width: 100%; margin-top: 10px; padding: 12px; cursor: pointer;
   background: #1c1c1c; color: #f5c800; border: 1px dashed #f5c800; border-radius: 10px;
