@@ -7,21 +7,14 @@ if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
 }
 
-// Hvert bilag: { id, dato, mottaker, beskrivelse, belop (string), pages (JPEG-dataUrl[]) }
+// Hvert bilag: { id, dato, mottaker, beskrivelse, belop (string), kategori ('Bredde'|'Elite'), pages (JPEG-dataUrl[]) }
 // pages: tom = ingen vedlegg; bilde = [dataUrl]; PDF = [side1, side2, …]
+// kategori: Bredde (default) | Elite – settes PER bilag; split i totalen kun hvis begge finnes.
 let bilagList = [];
 let uid = 0;
 
-// Type gjelder HELE refusjonen (ikke per bilag): 'Bredde' (default) | 'Elite'.
-let utleggKat = 'Bredde';
-function setUtleggKat(val) {
-  utleggKat = val;
-  const seg = document.getElementById('u-kat');
-  if (seg) seg.querySelectorAll('.seg-opt').forEach(b => b.classList.toggle('active', b.dataset.val === val));
-}
-
 function addBilag() {
-  bilagList.push({ id: ++uid, dato: todayISO(), mottaker: '', beskrivelse: '', belop: '', pages: [] });
+  bilagList.push({ id: ++uid, dato: todayISO(), mottaker: '', beskrivelse: '', belop: '', kategori: 'Bredde', pages: [] });
   renderBilag();
 }
 
@@ -87,6 +80,10 @@ function renderBilag() {
       '  <div class="field"><label>Beløp</label><input type="text" inputmode="decimal" class="b-belop" placeholder="0,00"></div>',
       '  <div class="field full"><label>Leverandør/mottaker</label><input type="text" class="b-mottaker" placeholder="f.eks. Rema"></div>',
       '  <div class="field full"><label>Beskrivelse</label><input type="text" class="b-besk" placeholder="f.eks. kiosk varer"></div>',
+      '  <div class="field full"><label>Type</label><div class="segmented b-kat">',
+      '    <button type="button" class="seg-opt" data-val="Bredde">Bredde</button>',
+      '    <button type="button" class="seg-opt" data-val="Elite">Elite</button>',
+      '  </div></div>',
       '</div>',
       '<div class="bilag-upload"><div class="upload-slot b-slot">',
       '  <input type="file" accept="image/*,application/pdf">',
@@ -110,6 +107,16 @@ function renderBilag() {
     on(q('.b-belop'), 'input', e => bilagField(b.id, 'belop', e.target.value));
     on(q('.b-mottaker'), 'input', e => bilagField(b.id, 'mottaker', e.target.value));
     on(q('.b-besk'), 'input', e => bilagField(b.id, 'beskrivelse', e.target.value));
+
+    // Type-toggle per bilag (segmentert, gjenbruker .segmented/.seg-opt)
+    const katWrap = q('.b-kat');
+    katWrap.querySelectorAll('.seg-opt').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.val === b.kategori);
+      on(btn, 'click', () => {
+        b.kategori = btn.dataset.val;
+        katWrap.querySelectorAll('.seg-opt').forEach(x => x.classList.toggle('active', x.dataset.val === b.kategori));
+      });
+    });
 
     const slot = q('.b-slot');
     // Tegner slottens tilstand fra b.pages (thumbnail = første side + ev. sider-merkelapp)
@@ -177,7 +184,6 @@ function clearUtleggSig() { ensureUtleggSig().clear(); }
 // Nullstiller Utlegg-skjemaet; profilen (navn/konto/mail) røres ikke.
 function resetUtlegg() {
   document.getElementById('u-purpose').value = '';
-  setUtleggKat('Bredde');
   ['u-name', 'u-account', 'u-mail', 'u-purpose'].forEach(id => setUErr(id, false));
   bilagList = [];
   addBilag();                 // ett tomt bilag som utgangspunkt
@@ -248,6 +254,8 @@ async function buildUtleggPdf() {
   const purpose = document.getElementById('u-purpose').value.trim();
   const signDate = todayISO();
   const total = bilagList.reduce((a, b) => a + Calc.parseNOK(b.belop), 0);
+  const sumBredde = bilagList.filter(b => (b.kategori || 'Bredde') === 'Bredde').reduce((a, b) => a + Calc.parseNOK(b.belop), 0);
+  const sumElite = bilagList.filter(b => b.kategori === 'Elite').reduce((a, b) => a + Calc.parseNOK(b.belop), 0);
 
   // Header
   doc.setFillColor(10, 10, 10); doc.rect(0, 0, W, 32, 'F');
@@ -278,17 +286,16 @@ async function buildUtleggPdf() {
   y += 21;
   drawField('Mailadresse', mail, M, y, 80);
   drawField('Formål / Arrangement', purpose, M + 88, y, 86);
-  y += 21;
-  drawField('Type', utleggKat, M, y, 80);
 
   // Tabell-header
   y += 20;
   doc.setFillColor(245, 200, 0); doc.rect(M, y, W - M * 2, 8, 'F');
   doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(20, 20, 20);
   doc.text('DATO', M + 2, y + 5.5);
-  doc.text('NR', M + 24, y + 5.5);
-  doc.text('LEVERANDØR/MOTTAKER', M + 33, y + 5.5);
-  doc.text('FORMÅL', M + 96, y + 5.5);
+  doc.text('NR', M + 23, y + 5.5);
+  doc.text('MOTTAKER', M + 30, y + 5.5);
+  doc.text('FORMÅL', M + 82, y + 5.5);
+  doc.text('TYPE', M + 120, y + 5.5);
   doc.text('BELØP', W - M - 2, y + 5.5, { align: 'right' });
   y += 8;
 
@@ -297,9 +304,10 @@ async function buildUtleggPdf() {
     if (y > 250) { doc.addPage(); y = 20; } // ny side ved lang tabell
     doc.setDrawColor(215, 215, 215); doc.rect(M, y, W - M * 2, 9);
     doc.text(fmtDate(b.dato), M + 2, y + 6);
-    doc.text(String(i + 1), M + 24, y + 6);
-    doc.text(b.mottaker || '–', M + 33, y + 6, { maxWidth: 60 });
-    doc.text(b.beskrivelse || '–', M + 96, y + 6, { maxWidth: 48 });
+    doc.text(String(i + 1), M + 23, y + 6);
+    doc.text(b.mottaker || '–', M + 30, y + 6, { maxWidth: 50 });
+    doc.text(b.beskrivelse || '–', M + 82, y + 6, { maxWidth: 36 });
+    doc.text(b.kategori || 'Bredde', M + 120, y + 6, { maxWidth: 24 });
     doc.text(Calc.formatAmount(Calc.parseNOK(b.belop)), W - M - 2, y + 6, { align: 'right' });
     y += 9;
   });
@@ -309,9 +317,18 @@ async function buildUtleggPdf() {
   doc.setTextColor(245, 200, 0); doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
   doc.text('TOTALT UTLEGG', M + 2, y + 6.8);
   doc.text(Calc.formatAmount(total) + ' kr', W - M - 2, y + 6.8, { align: 'right' });
+  y += 10;
+
+  // Herav-split vises KUN når dokumentet inneholder BÅDE Bredde og Elite
+  if (sumBredde > 0 && sumElite > 0) {
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(90, 90, 90);
+    doc.text('Herav Bredde: ' + Calc.formatAmount(sumBredde) + ' kr', M + 2, y + 5);
+    doc.text('Elite: ' + Calc.formatAmount(sumElite) + ' kr', W - M - 2, y + 5, { align: 'right' });
+    y += 6;
+  }
 
   // Signatur
-  y += 20;
+  y += 10;
   if (y > 240) { doc.addPage(); y = 24; }
   doc.setFont('helvetica', 'bold'); doc.setFontSize(7); doc.setTextColor(120, 120, 120);
   doc.text('UNDERSKRIFT', M, y);
