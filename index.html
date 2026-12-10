@@ -31,6 +31,10 @@
       <div class="mode-tile-title">Utlegg</div>
       <div class="mode-tile-sub">Få igjen penger for kvitteringer</div>
     </button>
+    <button type="button" class="mode-tile" onclick="showMode('ungleder')">
+      <div class="mode-tile-title">Ung leder</div>
+      <div class="mode-tile-sub">Tilbakebetaling til deg som Ung leder</div>
+    </button>
   </div>
 
   <div id="mode-dommer" class="mode-view" hidden>
@@ -198,6 +202,82 @@
     </div>
   </div>
 
+  <div id="mode-ung" class="mode-view" hidden>
+    <button type="button" class="back-link" onclick="showMode('picker')">← Bytt modus</button>
+
+    <div class="section-label">Oppdraget</div>
+    <div class="card">
+      <div class="field">
+        <label>Oppgave / Rolle</label>
+        <input type="text" id="ul-oppgave" placeholder="f.eks. Trener G12">
+        <div class="field-error">Fyll inn oppgave / rolle</div>
+      </div>
+      <div class="field">
+        <label>Lag</label>
+        <input type="text" id="ul-lag" placeholder="f.eks. Sørbø G12">
+        <div class="field-error">Fyll inn lag</div>
+      </div>
+      <div class="field">
+        <label>Tidsperiode</label>
+        <input type="text" id="ul-periode" placeholder="f.eks. sep–des 2026">
+        <div class="field-error">Fyll inn tidsperiode</div>
+      </div>
+    </div>
+
+    <div class="section-label">Om deg</div>
+    <div class="profile-strip">
+      <div class="field">
+        <label>Navn</label>
+        <input type="text" id="ul-name" placeholder="Ditt navn" oninput="saveUngProfile()">
+        <div class="field-error">Fyll inn navn</div>
+      </div>
+      <div class="field">
+        <label>Adresse</label>
+        <input type="text" id="ul-address" placeholder="Gateadresse" oninput="saveUngProfile()">
+        <div class="field-error">Fyll inn adresse</div>
+      </div>
+      <div class="field">
+        <label>Postnr. / sted</label>
+        <input type="text" id="ul-zip" placeholder="4000 Stavanger" oninput="saveUngProfile()">
+        <div class="field-error">Fyll inn postnr. / sted</div>
+      </div>
+      <div class="field">
+        <label>Bankkontonr.</label>
+        <input type="text" id="ul-account" placeholder="1234.56.78901" inputmode="numeric" oninput="saveUngProfile()">
+        <div class="field-error">Ugyldig kontonummer (11 siffer)</div>
+      </div>
+      <div class="field">
+        <label>E-post / mobilnr</label>
+        <input type="text" id="ul-contact" placeholder="din@epost.no / 999 99 999" oninput="saveUngProfile()">
+        <div class="field-error">Fyll inn e-post eller mobilnr</div>
+      </div>
+      <div class="profile-hint">💾 Lagres automatisk på enheten din</div>
+    </div>
+
+    <div class="section-label">Honorar</div>
+    <div class="card">
+      <div class="field">
+        <label>Honorar (kr)</label>
+        <input type="text" id="ul-honorar" inputmode="decimal" placeholder="0,00">
+        <div class="field-error">Fyll inn honorar</div>
+      </div>
+      <div class="field">
+        <label>Dato</label>
+        <input type="text" id="ul-date" placeholder="f.eks. 10.12.2026">
+        <div class="field-error">Fyll inn dato</div>
+      </div>
+    </div>
+
+    <div class="section-label">Din underskrift</div>
+    <div class="card">
+      <div class="sig-wrapper" id="ul-sig-wrapper">
+        <canvas id="ul-sig-canvas"></canvas>
+        <button class="sig-clear" type="button" onclick="clearUngSig()">Slett</button>
+      </div>
+      <div class="sig-hint">Skriv under med fingeren (utsteder)</div>
+    </div>
+  </div>
+
   <div id="shared-actions" hidden>
   <div class="recipient">
     <span class="recipient-label">Sendes til</span>
@@ -222,6 +302,7 @@
       <button type="button" class="overlay-close" onclick="closePreview()" aria-label="Lukk">✕</button>
     </div>
     <iframe id="preview-frame" title="Forhåndsvisning av PDF"></iframe>
+    <img id="preview-img" alt="Forhåndsvisning av bilde" hidden>
     <div class="overlay-actions">
       <button class="send-btn secondary" onclick="downloadCurrentPreview()">Last ned</button>
       <button class="send-btn" id="overlay-share-btn" onclick="sharePdf()">Send direkte på e-post →</button>
@@ -236,12 +317,13 @@
 
 <script>
   // Build-nummer – bump manuelt ved hver deploy (øk APP_VERSION +1, sett dagens dato)
-  window.APP_VERSION = '6';
+  window.APP_VERSION = '7';
   window.APP_BUILD = '2026-12-10';
 </script>
 <script src="lib/calc.js"></script>
 <script src="app.js"></script>
 <script src="vendor/pdf.min.js"></script>
 <script src="utlegg.js"></script>
+<script src="ungleder.js"></script>
 </body>
 </html>

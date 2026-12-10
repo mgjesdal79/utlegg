@@ -402,12 +402,25 @@ async function buildPdf() {
 
     const fname = `Refusjon_${team||'IBK'}_${date||'udatert'}.pdf`;
     const blob = doc.output('blob');
-    return { blob, fname };
+    return { blob, fname, type: 'pdf' };
 }
 
 // ── OUTPUT: forhåndsvis / last ned / del ─────────────────────────
 const RECIPIENT = 'kasserer@sandnesibk.no';
-let previewUrl = null, previewFname = null;
+let previewUrl = null, previewFname = null, previewType = 'pdf';
+
+// Aktiv modus (settes av showMode) – styrer delings-metadata og knapp-/mottaker-UI.
+let activeModeName = 'dommer';
+
+// Delings-tittel/-tekst per modus.
+const MODE_SHARE = {
+  dommer:   { title: 'Refusjon dommerutgifter',  text: 'Refusjon dommerutgifter – Sandnes IBK.\nSendes til: ' + RECIPIENT },
+  utlegg:   { title: 'Refusjon av utlegg',        text: 'Refusjon av utlegg – Sandnes IBK.\nSendes til: ' + RECIPIENT },
+  ungleder: { title: 'Honorarskjema – Ung leder', text: 'Honorarskjema (Ung leder) – Sandnes IBK.' },
+};
+
+// «PDF» for dommer/utlegg, «bilde» for Ung leder (brukt i toast-tekster).
+function outNoun() { return activeModeName === 'ungleder' ? 'bilde' : 'PDF'; }
 
 function revokePreview() {
   if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; previewFname = null; }
@@ -461,35 +474,77 @@ function showMode(mode) {
   const picker = document.getElementById('mode-picker');
   const dommer = document.getElementById('mode-dommer');
   const utlegg = document.getElementById('mode-utlegg');
+  const ung    = document.getElementById('mode-ung');
   const actions = document.getElementById('shared-actions');
 
   picker.hidden = mode !== 'picker';
   dommer.hidden = mode !== 'dommer';
   utlegg.hidden = mode !== 'utlegg';
+  ung.hidden    = mode !== 'ungleder';
   actions.hidden = mode === 'picker';
 
   if (mode === 'dommer') {
+    activeModeName = 'dommer';
     setActiveMode(validateForm, buildPdf, resetDommer);
     loadProfile();                 // hent evt. nyeste delte navn/konto
     if (sigDommer) sigDommer.resize();
   } else if (mode === 'utlegg') {
+    activeModeName = 'utlegg';
     setActiveMode(validateUtlegg, buildUtleggPdf, resetUtlegg); // defineres i utlegg.js
     loadUtleggProfile();           // defineres i utlegg.js
     ensureUtleggSig().resize();
     if (bilagList.length === 0) addBilag();
+  } else if (mode === 'ungleder') {
+    activeModeName = 'ungleder';
+    setActiveMode(validateUngLeder, buildUngLederImage, resetUngLeder); // defineres i ungleder.js
+    loadUngProfile();              // defineres i ungleder.js
+    ensureUngSig().resize();
   }
+
+  if (mode !== 'picker') updateActionUI();
   window.scrollTo(0, 0);
+}
+
+// Tilpasser mottakerlinje + knappetekster til aktiv modus og enhet.
+function updateActionUI() {
+  const isTouch = (navigator.maxTouchPoints || 0) > 0;
+  const ung = activeModeName === 'ungleder';
+  const rec = document.querySelector('#shared-actions .recipient');
+  if (rec) rec.hidden = ung;
+
+  const sb = document.getElementById('share-btn');
+  const sh = document.getElementById('share-hint');
+  const osb = document.getElementById('overlay-share-btn');
+
+  if (ung) {
+    if (sb) sb.textContent = isTouch ? 'Del bilde →' : 'Last ned bilde';
+    if (sh) sh.hidden = true;
+    if (osb) { osb.textContent = 'Del bilde →'; osb.hidden = !isTouch; }
+  } else {
+    if (sb) sb.textContent = isTouch ? 'Send direkte på e-post →' : 'Last ned PDF';
+    if (sh) sh.hidden = isTouch;
+    if (osb) { osb.textContent = 'Send direkte på e-post →'; osb.hidden = !isTouch; }
+  }
 }
 
 async function openPreview() {
   if (!activeValidate()) return;
-  showToast('Bygger PDF…');
+  showToast('Lager ' + outNoun() + '…');
   try {
-    const { blob, fname } = await activeBuild();
+    const { blob, fname, type } = await activeBuild();
     revokePreview();
     previewUrl = URL.createObjectURL(blob);
     previewFname = fname;
-    document.getElementById('preview-frame').src = previewUrl;
+    previewType = type || 'pdf';
+    const frame = document.getElementById('preview-frame');
+    const img = document.getElementById('preview-img');
+    if (previewType === 'png') {
+      frame.src = 'about:blank'; frame.hidden = true;
+      img.src = previewUrl; img.hidden = false;
+    } else {
+      img.removeAttribute('src'); img.hidden = true;
+      frame.hidden = false; frame.src = previewUrl;
+    }
     document.getElementById('preview-overlay').hidden = false;
     document.body.style.overflow = 'hidden';
   } catch (err) {
@@ -499,48 +554,51 @@ async function openPreview() {
 
 function closePreview() {
   document.getElementById('preview-overlay').hidden = true;
-  document.getElementById('preview-frame').src = 'about:blank';
+  const frame = document.getElementById('preview-frame'); frame.src = 'about:blank'; frame.hidden = false;
+  const img = document.getElementById('preview-img'); img.removeAttribute('src'); img.hidden = true;
   document.body.style.overflow = '';
   revokePreview();
 }
 
-// Last ned den allerede-byggede PDF-en fra forhåndsvisningen (bygger ikke på nytt).
+// Last ned den allerede-byggede filen fra forhåndsvisningen (bygger ikke på nytt).
 function downloadCurrentPreview() {
   if (!previewUrl) return;
   const a = document.createElement('a');
   a.href = previewUrl; a.download = previewFname;
   document.body.appendChild(a); a.click();
   setTimeout(() => document.body.removeChild(a), 0);
-  showToast('PDF lastet ned ✓');
+  showToast((previewType === 'png' ? 'Bildet' : 'PDF-en') + ' lastet ned ✓');
 }
 
 async function sharePdf() {
   if (!activeValidate()) return;
-  showToast('Bygger PDF…');
-  let blob, fname;
+  showToast('Lager ' + outNoun() + '…');
+  let blob, fname, type;
   try {
-    ({ blob, fname } = await activeBuild());
+    ({ blob, fname, type } = await activeBuild());
   } catch (err) {
     showToast('Noe gikk galt ved generering', true);
     return;
   }
-  const file = new File([blob], fname, { type: 'application/pdf' });
+  const mime = type === 'png' ? 'image/png' : 'application/pdf';
+  const file = new File([blob], fname, { type: mime });
+  const meta = MODE_SHARE[activeModeName] || MODE_SHARE.dommer;
   // Begrens direkte deling til touch-enheter (mobil/nettbrett). macOS/desktop Safari svarer «ja»
   // på canShare({files}), men ruter delingen til systemet (Siri-/opplåsingsprompt) → upålitelig.
   const isTouch = (navigator.maxTouchPoints || 0) > 0;
   if (isTouch && navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
-      await navigator.share({
-        files: [file],
-        title: 'Refusjon dommerutgifter',
-        text: `Refusjon dommerutgifter – Sandnes IBK.\nSendes til: ${RECIPIENT}`,
-      });
+      await navigator.share({ files: [file], title: meta.title, text: meta.text });
       showToast('Delt ✓');
     } catch (err) {
       if (err && err.name === 'AbortError') return;   // bruker avbrøt – ingen feil
       downloadBlob(blob, fname);
-      showToast('Kunne ikke dele – PDF-en er lastet ned i stedet', true);
+      showToast('Kunne ikke dele – ' + outNoun() + ' lastet ned i stedet', true);
     }
+  } else if (activeModeName === 'ungleder') {
+    // Ung leder på desktop: ingen fast mottaker – bare last ned bildet
+    downloadBlob(blob, fname);
+    showToast('Bildet er lastet ned ✓ – send det til lederen din');
   } else {
     // Desktop / ingen Web Share for filer: last ned og la bruker legge ved i e-post selv
     downloadBlob(blob, fname);
@@ -578,15 +636,7 @@ on(document, 'DOMContentLoaded', () => {
   on(ov, 'click', (e) => { if (e.target === ov) closePreview(); });
   on(document, 'keydown', (e) => { if (e.key === 'Escape' && !ov.hidden) closePreview(); });
 
-  // Enhetstilpasning: direkte deling kun på touch (mobil/nettbrett). Desktop → last ned.
-  if ((navigator.maxTouchPoints || 0) === 0) {
-    const sb = document.getElementById('share-btn');
-    if (sb) sb.textContent = 'Last ned PDF';
-    const sh = document.getElementById('share-hint');
-    if (sh) sh.hidden = false;
-    const osb = document.getElementById('overlay-share-btn');
-    if (osb) osb.hidden = true;   // overlay har allerede «Last ned»
-  }
+  // Knapp-/mottaker-UI settes per modus av updateActionUI() (kalt fra showMode).
 
   // Build-nummer i footer
   const b = document.getElementById('build');
@@ -594,4 +644,8 @@ on(document, 'DOMContentLoaded', () => {
 
   showMode('picker');
 });
-on(window, 'resize', () => { if (sigDommer) sigDommer.resize(); });
+on(window, 'resize', () => {
+  if (sigDommer) sigDommer.resize();
+  if (window.sigUtlegg) window.sigUtlegg.resize();
+  if (window.sigUng) window.sigUng.resize();
+});

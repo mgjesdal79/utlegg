@@ -346,5 +346,5 @@ async function buildUtleggPdf() {
 
   const safe = (name || 'utlegg').replace(/[^\w\-]+/g, '_');
   const fname = `Refusjon_Utlegg_${safe}_${todayISO()}.pdf`;
-  return { blob: doc.output('blob'), fname };
+  return { blob: doc.output('blob'), fname, type: 'pdf' };
 }
