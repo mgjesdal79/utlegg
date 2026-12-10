@@ -512,6 +512,10 @@ function updateActionUI() {
   const rec = document.querySelector('#shared-actions .recipient');
   if (rec) rec.hidden = ung;
 
+  // Ung leder trenger ikke forhåndsvisning (utdata er ett enkelt bilde)
+  const pb = document.getElementById('preview-btn');
+  if (pb) pb.hidden = ung;
+
   const sb = document.getElementById('share-btn');
   const sh = document.getElementById('share-hint');
   const osb = document.getElementById('overlay-share-btn');
