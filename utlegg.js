@@ -319,16 +319,17 @@ async function buildUtleggPdf() {
   doc.text(Calc.formatAmount(total) + ' kr', W - M - 2, y + 6.8, { align: 'right' });
   y += 10;
 
-  // Herav-split vises KUN når dokumentet inneholder BÅDE Bredde og Elite
-  if (sumBredde > 0 && sumElite > 0) {
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(90, 90, 90);
-    doc.text('Herav Bredde: ' + Calc.formatAmount(sumBredde) + ' kr', M + 2, y + 5);
-    doc.text('Elite: ' + Calc.formatAmount(sumElite) + ' kr', W - M - 2, y + 5, { align: 'right' });
-    y += 6;
-  }
+  // Herav-fordeling (Bredde/Elite) – vises alltid, under hverandre, i grått
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(90, 90, 90);
+  y += 6;
+  doc.text('Herav Bredde', M + 2, y);
+  doc.text(Calc.formatAmount(sumBredde) + ' kr', W - M - 2, y, { align: 'right' });
+  y += 6;
+  doc.text('Herav Elite', M + 2, y);
+  doc.text(Calc.formatAmount(sumElite) + ' kr', W - M - 2, y, { align: 'right' });
 
   // Signatur
-  y += 10;
+  y += 14;
   if (y > 240) { doc.addPage(); y = 24; }
   doc.setFont('helvetica', 'bold'); doc.setFontSize(7); doc.setTextColor(120, 120, 120);
   doc.text('UNDERSKRIFT', M, y);
