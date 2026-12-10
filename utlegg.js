@@ -7,14 +7,21 @@ if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
 }
 
-// Hvert bilag: { id, dato, mottaker, beskrivelse, belop (string), kategori, pages (JPEG-dataUrl[]) }
-// kategori: 'Bredde' (default) | 'Elite'
+// Hvert bilag: { id, dato, mottaker, beskrivelse, belop (string), pages (JPEG-dataUrl[]) }
 // pages: tom = ingen vedlegg; bilde = [dataUrl]; PDF = [side1, side2, …]
 let bilagList = [];
 let uid = 0;
 
+// Type gjelder HELE refusjonen (ikke per bilag): 'Bredde' (default) | 'Elite'.
+let utleggKat = 'Bredde';
+function setUtleggKat(val) {
+  utleggKat = val;
+  const seg = document.getElementById('u-kat');
+  if (seg) seg.querySelectorAll('.seg-opt').forEach(b => b.classList.toggle('active', b.dataset.val === val));
+}
+
 function addBilag() {
-  bilagList.push({ id: ++uid, dato: todayISO(), mottaker: '', beskrivelse: '', belop: '', kategori: 'Bredde', pages: [] });
+  bilagList.push({ id: ++uid, dato: todayISO(), mottaker: '', beskrivelse: '', belop: '', pages: [] });
   renderBilag();
 }
 
@@ -78,7 +85,6 @@ function renderBilag() {
       '<div class="bilag-grid">',
       '  <div class="field"><label>Dato</label><input type="date" class="b-dato"></div>',
       '  <div class="field"><label>Beløp</label><input type="text" inputmode="decimal" class="b-belop" placeholder="0,00"></div>',
-      '  <div class="field full"><label>Type</label><select class="b-kat"><option value="Bredde">Bredde</option><option value="Elite">Elite</option></select></div>',
       '  <div class="field full"><label>Leverandør/mottaker</label><input type="text" class="b-mottaker" placeholder="f.eks. Rema"></div>',
       '  <div class="field full"><label>Beskrivelse</label><input type="text" class="b-besk" placeholder="f.eks. kiosk varer"></div>',
       '</div>',
@@ -96,14 +102,12 @@ function renderBilag() {
     const q = sel => card.querySelector(sel);
     q('.b-dato').value = b.dato;
     q('.b-belop').value = b.belop;
-    q('.b-kat').value = b.kategori || 'Bredde';
     q('.b-mottaker').value = b.mottaker;
     q('.b-besk').value = b.beskrivelse;
 
     on(q('.bilag-remove'), 'click', () => removeBilag(b.id));
     on(q('.b-dato'), 'input', e => bilagField(b.id, 'dato', e.target.value));
     on(q('.b-belop'), 'input', e => bilagField(b.id, 'belop', e.target.value));
-    on(q('.b-kat'), 'change', e => bilagField(b.id, 'kategori', e.target.value));
     on(q('.b-mottaker'), 'input', e => bilagField(b.id, 'mottaker', e.target.value));
     on(q('.b-besk'), 'input', e => bilagField(b.id, 'beskrivelse', e.target.value));
 
@@ -173,6 +177,7 @@ function clearUtleggSig() { ensureUtleggSig().clear(); }
 // Nullstiller Utlegg-skjemaet; profilen (navn/konto/mail) røres ikke.
 function resetUtlegg() {
   document.getElementById('u-purpose').value = '';
+  setUtleggKat('Bredde');
   ['u-name', 'u-account', 'u-mail', 'u-purpose'].forEach(id => setUErr(id, false));
   bilagList = [];
   addBilag();                 // ett tomt bilag som utgangspunkt
@@ -243,8 +248,6 @@ async function buildUtleggPdf() {
   const purpose = document.getElementById('u-purpose').value.trim();
   const signDate = todayISO();
   const total = bilagList.reduce((a, b) => a + Calc.parseNOK(b.belop), 0);
-  const sumBredde = bilagList.reduce((a, b) => a + ((b.kategori || 'Bredde') === 'Bredde' ? Calc.parseNOK(b.belop) : 0), 0);
-  const sumElite = total - sumBredde;
 
   // Header
   doc.setFillColor(10, 10, 10); doc.rect(0, 0, W, 32, 'F');
@@ -275,16 +278,17 @@ async function buildUtleggPdf() {
   y += 21;
   drawField('Mailadresse', mail, M, y, 80);
   drawField('Formål / Arrangement', purpose, M + 88, y, 86);
+  y += 21;
+  drawField('Type', utleggKat, M, y, 80);
 
   // Tabell-header
   y += 20;
   doc.setFillColor(245, 200, 0); doc.rect(M, y, W - M * 2, 8, 'F');
   doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(20, 20, 20);
   doc.text('DATO', M + 2, y + 5.5);
-  doc.text('NR', M + 21, y + 5.5);
-  doc.text('LEVERANDØR/MOTTAKER', M + 28, y + 5.5);
-  doc.text('FORMÅL', M + 72, y + 5.5);
-  doc.text('TYPE', M + 107, y + 5.5);
+  doc.text('NR', M + 24, y + 5.5);
+  doc.text('LEVERANDØR/MOTTAKER', M + 33, y + 5.5);
+  doc.text('FORMÅL', M + 96, y + 5.5);
   doc.text('BELØP', W - M - 2, y + 5.5, { align: 'right' });
   y += 8;
 
@@ -293,10 +297,9 @@ async function buildUtleggPdf() {
     if (y > 250) { doc.addPage(); y = 20; } // ny side ved lang tabell
     doc.setDrawColor(215, 215, 215); doc.rect(M, y, W - M * 2, 9);
     doc.text(fmtDate(b.dato), M + 2, y + 6);
-    doc.text(String(i + 1), M + 21, y + 6);
-    doc.text(b.mottaker || '–', M + 28, y + 6, { maxWidth: 42 });
-    doc.text(b.beskrivelse || '–', M + 72, y + 6, { maxWidth: 32 });
-    doc.text(b.kategori || 'Bredde', M + 107, y + 6);
+    doc.text(String(i + 1), M + 24, y + 6);
+    doc.text(b.mottaker || '–', M + 33, y + 6, { maxWidth: 60 });
+    doc.text(b.beskrivelse || '–', M + 96, y + 6, { maxWidth: 48 });
     doc.text(Calc.formatAmount(Calc.parseNOK(b.belop)), W - M - 2, y + 6, { align: 'right' });
     y += 9;
   });
@@ -307,13 +310,8 @@ async function buildUtleggPdf() {
   doc.text('TOTALT UTLEGG', M + 2, y + 6.8);
   doc.text(Calc.formatAmount(total) + ' kr', W - M - 2, y + 6.8, { align: 'right' });
 
-  // Fordeling Bredde/Elite
-  y += 10;
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(110, 110, 110);
-  doc.text('Herav Bredde: ' + Calc.formatAmount(sumBredde) + ' kr     Elite: ' + Calc.formatAmount(sumElite) + ' kr', W - M - 2, y + 4, { align: 'right' });
-
   // Signatur
-  y += 14;
+  y += 20;
   if (y > 240) { doc.addPage(); y = 24; }
   doc.setFont('helvetica', 'bold'); doc.setFontSize(7); doc.setTextColor(120, 120, 120);
   doc.text('UNDERSKRIFT', M, y);
@@ -336,7 +334,7 @@ async function buildUtleggPdf() {
       doc.setFillColor(245, 200, 0); doc.rect(0, 11, W, 3, 'F');
       doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
       const sideTxt = pages.length > 1 ? ' (side ' + (pi + 1) + '/' + pages.length + ')' : '';
-      doc.text('BILAG ' + (i + 1) + sideTxt + ' – ' + (b.mottaker || '').toUpperCase() + '  [' + (b.kategori || 'Bredde').toUpperCase() + ']', M, 9);
+      doc.text('BILAG ' + (i + 1) + sideTxt + ' – ' + (b.mottaker || '').toUpperCase(), M, 9);
       try {
         const pr = doc.getImageProperties(imgData);
         const mw = W - M * 2, mh = 240;
