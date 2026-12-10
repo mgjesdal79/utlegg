@@ -334,6 +334,9 @@ select {
   background: var(--card); border: 1px solid var(--border);
   border-left: 3px solid var(--yellow); border-radius: 8px;
 }
+/* .recipient har display:flex → må eksplisitt nulles når [hidden] (Ung leder),
+   ellers slår author-regelen over UA-ens [hidden]{display:none}. */
+.recipient[hidden] { display: none; }
 .recipient-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; }
 .recipient-addr { color: var(--text); font-weight: 600; flex: 1; word-break: break-all; }
 .copy-btn {
