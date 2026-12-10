@@ -169,6 +169,13 @@
         <input type="text" id="u-purpose" placeholder="f.eks. utlegg kiosk november">
         <div class="field-error">Fyll inn formål/arrangement</div>
       </div>
+      <div class="field">
+        <label>Type (gjelder hele refusjonen)</label>
+        <div class="segmented" id="u-kat" role="group" aria-label="Type">
+          <button type="button" class="seg-opt active" data-val="Bredde" onclick="setUtleggKat('Bredde')">Bredde</button>
+          <button type="button" class="seg-opt" data-val="Elite" onclick="setUtleggKat('Elite')">Elite</button>
+        </div>
+      </div>
     </div>
 
     <div class="section-label">Bilag</div>
@@ -229,7 +236,7 @@
 
 <script>
   // Build-nummer – bump manuelt ved hver deploy (øk APP_VERSION +1, sett dagens dato)
-  window.APP_VERSION = '5';
+  window.APP_VERSION = '6';
   window.APP_BUILD = '2026-12-10';
 </script>
 <script src="lib/calc.js"></script>
