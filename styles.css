@@ -327,22 +327,6 @@ select {
 }
 .send-btn.tertiary:hover { background: #1a1a1a; color: #ccc; }
 
-/* ── RECIPIENT ── */
-.recipient {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  margin-top: 28px; padding: 12px 14px;
-  background: var(--card); border: 1px solid var(--border);
-  border-left: 3px solid var(--yellow); border-radius: 8px;
-}
-.recipient-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; }
-.recipient-addr { color: var(--text); font-weight: 600; flex: 1; word-break: break-all; }
-.copy-btn {
-  background: transparent; color: var(--yellow);
-  border: 1px solid var(--yellow); border-radius: 7px;
-  padding: 6px 12px; font-size: 0.82rem; cursor: pointer;
-}
-.copy-btn:hover { background: #2a2600; }
-
 /* ── ACTIONS ── */
 .actions { display: flex; flex-direction: column; gap: 12px; }
 .actions .send-btn { margin-top: 12px; }
