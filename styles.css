@@ -250,7 +250,7 @@ select {
   touch-action: none;
 }
 .sig-wrapper.invalid { border-color: var(--error); }
-#sig-canvas { display: block; width: 100%; height: 148px; cursor: crosshair; }
+#sig-canvas, #u-sig-canvas { display: block; width: 100%; height: 148px; cursor: crosshair; }
 .sig-clear {
   position: absolute; top: 7px; right: 7px;
   background: rgba(0,0,0,0.5); color: #fff; border: none;
